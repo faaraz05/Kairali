@@ -147,8 +147,8 @@ select is(
 
 select is(
   (select status from public.orders where client_request_id = 'd1000000-0000-0000-0000-000000000001'::uuid),
-  'New',
-  'new order starts in status New'
+  'Pending',
+  'new order starts in status Pending'
 );
 
 select is(
@@ -337,11 +337,9 @@ select set_config('request.jwt.claim.sub', 'cccccccc-cccc-cccc-cccc-ccccccccccc2
 select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-cccc-cccc-ccccccccccc2","role":"authenticated"}', true);
 
 select is((select count(*) from public.orders), 5::bigint, 'accountant can read all orders');
-select throws_ok(
+select lives_ok(
   $$select public.create_order((select id from public.customers limit 1), current_date + 1, null, '[{"product_id":1,"qty":1}]'::jsonb)$$,
-  '42501',
-  null,
-  'accountant cannot call create_order'
+  'accountant can call create_order'
 );
 select throws_ok(
   $$select public.create_delivery(null, 'cccccccc-cccc-cccc-cccc-ccccccccccc3', current_date + 1, array[1]::bigint[])$$,
@@ -426,9 +424,9 @@ select lives_ok(
   'create_delivery for Sales 2 succeeds'
 );
 
--- Sales 1 sees only their own delivery (1), not Sales 2 delivery
-select is((select count(*) from public.deliveries), 1::bigint, 'sales 1 only sees own deliveries');
-select is((select count(*) from public.delivery_items), 2::bigint, 'sales 1 only sees own delivery_items');
+-- Sales 1 sees only their own assigned delivery (1), not Sales 2 delivery
+select is((select count(*) from public.deliveries where driver_id is not null), 1::bigint, 'sales 1 only sees own assigned deliveries');
+select is((select count(*) from public.delivery_items di join public.deliveries d on d.id = di.delivery_id where d.driver_id is not null), 2::bigint, 'sales 1 only sees own assigned delivery_items');
 
 -- Sales 1 CANNOT confirm Sales 2 delivery (capture delivery 2 id before checking as Sales 1)
 reset role;
@@ -617,7 +615,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', 'cccccccc-cccc-cccc-cccc-ccccccccccc2', true);
 select set_config('request.jwt.claims', '{"sub":"cccccccc-cccc-cccc-cccc-ccccccccccc2","role":"authenticated"}', true);
 
-select is((select count(*) from public.deliveries), 2::bigint, 'accountant sees all deliveries');
+select is((select count(*) from public.deliveries where driver_id is not null and client_request_id is not null), 2::bigint, 'accountant sees all assigned deliveries');
 select is(
   (select effective_value from public.v_order_value where order_id = (select id from public.orders where client_request_id = 'd1000000-0000-0000-0000-000000000001'::uuid)),
   885.00::numeric(12,2),

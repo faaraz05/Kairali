@@ -282,6 +282,8 @@ describe("DashboardPage", () => {
 
     // Total sales & split
     const salesCard = screen.getByTestId("card-total-sales");
+    expect(salesCard.textContent).toContain("Customer Orders");
+    expect(salesCard.textContent).toContain("Walk-in Customers");
     expect(salesCard.textContent).toContain("25,000.00");
     expect(salesCard.textContent).toContain("18,500.00");
     expect(salesCard.textContent).toContain("6,500.00");

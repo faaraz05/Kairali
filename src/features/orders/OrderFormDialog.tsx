@@ -245,7 +245,13 @@ export function OrderFormDialog({
         await onEditOrder(editParsed);
       } else {
         if (!onCreateOrder) return;
-        await onCreateOrder(values, attemptIdRef.current);
+        await onCreateOrder(
+          {
+            ...values,
+            route_id: selectedCustomer?.route_id ?? null,
+          },
+          attemptIdRef.current,
+        );
       }
     } catch (err) {
       setSubmitError(
@@ -386,20 +392,46 @@ export function OrderFormDialog({
             >
               Route
             </label>
-            <select
-              id="order-route"
-              {...register("route_id")}
-              className="mt-1 min-h-[44px] w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
-            >
-              <option value="">No route / Default</option>
-              {routes
-                .filter((r) => r.active || r.id === order?.route_id)
-                .map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-            </select>
+            {isEdit ? (
+              <select
+                id="order-route"
+                {...register("route_id")}
+                className="mt-1 min-h-[44px] w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+              >
+                <option value="">No route / Default</option>
+                {routes
+                  .filter((r) => r.active || r.id === order?.route_id)
+                  .map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+              </select>
+            ) : (
+              <>
+                <select
+                  id="order-route"
+                  value={
+                    selectedCustomer?.route_id
+                      ? String(selectedCustomer.route_id)
+                      : ""
+                  }
+                  disabled
+                  aria-readonly="true"
+                  className="mt-1 min-h-[44px] w-full cursor-not-allowed rounded-md border border-stone-200 bg-stone-100 px-3 py-2 text-sm text-stone-700"
+                >
+                  <option value="">No route assigned</option>
+                  {routes.map((r) => (
+                    <option key={r.id} value={String(r.id)}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-stone-500">
+                  Set from the customer profile. Edit the customer to change it.
+                </p>
+              </>
+            )}
             {errors.route_id ? (
               <p className="mt-1 text-xs text-red-600">
                 {errors.route_id.message}

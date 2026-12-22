@@ -7,7 +7,6 @@ import {
   IndianRupee,
   LayoutDashboard,
   Package,
-  ShoppingBag,
   Truck,
   UserCheck,
   Users,
@@ -55,12 +54,6 @@ export const NAV_ITEMS: NavItem[] = [
     to: "/payments",
     icon: IndianRupee,
     roles: ["owner", "accountant", "sales"],
-  },
-  {
-    label: "POS Billing",
-    to: "/pos",
-    icon: ShoppingBag,
-    roles: ["owner", "accountant"],
   },
   {
     label: "Cash & Expenses",

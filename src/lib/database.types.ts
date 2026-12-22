@@ -149,14 +149,14 @@ isOneToOne: false
                   ]
                 },"deliveries": {
                   Row: {
-                    "client_request_id": string | null,"created_at": string,"created_by": string | null,"delivered_on": string,"driver_id": string,"id": number,"route_id": number | null,"status": string,"updated_at": string
+                    "client_request_id": string | null,"created_at": string,"created_by": string | null,"delivered_on": string,"driver_id": string | null,"id": number,"route_id": number | null,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_request_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_on"?: string,"driver_id": string,"id"?: never,"route_id"?: number | null,"status"?: string,"updated_at"?: string
+                    "client_request_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_on"?: string,"driver_id"?: string | null,"id"?: never,"route_id"?: number | null,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "client_request_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_on"?: string,"driver_id"?: string,"id"?: never,"route_id"?: number | null,"status"?: string,"updated_at"?: string
+                    "client_request_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"delivered_on"?: string,"driver_id"?: string | null,"id"?: never,"route_id"?: number | null,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1072,7 +1072,7 @@ isOneToOne: false
                   ]
                 },"v_daily_order_summary": {
                   Row: {
-                    "delivery_date": string,"product_id": number,"product_name": string,"route_id": number | null,"route_name": string | null,"total_qty": number | null
+                    "delivery_date": string,"product_id": number,"product_name": string,"route_id": number | null,"route_name": string | null,"total_qty": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1118,7 +1118,7 @@ isOneToOne: false
                   ]
                 },"v_finished_goods_stock": {
                   Row: {
-                    "active": boolean,"name": string,"product_id": number,"recyclable": boolean,"shelf_life_days": number,"stock_qty": number | null
+                    "active": boolean,"name": string,"product_id": number,"recyclable": boolean,"shelf_life_days": number,"stock_qty": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1126,7 +1126,7 @@ isOneToOne: false
                   ]
                 },"v_order_payment_status": {
                   Row: {
-                    "allocated_amount": number | null,"customer_id": number,"effective_value": number | null,"order_id": number,"outstanding": number | null,"payment_status": string | null
+                    "allocated_amount": number,"customer_id": number,"effective_value": number | null,"order_id": number,"outstanding": number | null,"payment_status": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1162,7 +1162,7 @@ isOneToOne: false
                   ]
                 },"v_raw_material_stock": {
                   Row: {
-                    "active": boolean,"material_id": number,"name": string,"reorder_level": number,"stock_qty": number | null,"unit": string
+                    "active": boolean,"material_id": number,"name": string,"reorder_level": number,"stock_qty": number,"unit": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1170,7 +1170,7 @@ isOneToOne: false
                   ]
                 },"v_recycled_stock": {
                   Row: {
-                    "active": boolean,"name": string,"product_id": number,"recyclable": boolean,"stock_qty": number | null
+                    "active": boolean,"name": string,"product_id": number,"recyclable": boolean,"stock_qty": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1186,7 +1186,7 @@ isOneToOne: false
                   ]
                 },"v_wastage_report": {
                   Row: {
-                    "product_id": number | null,"product_name": string,"recycle_loss_qty": number | null,"recycle_loss_value": number | null,"report_date": string | null,"total_loss_qty": number | null,"total_loss_value": number | null,"wastage_qty": number | null,"wastage_value": number | null
+                    "product_id": number | null,"product_name": string,"recycle_loss_qty": number,"recycle_loss_value": number,"report_date": string | null,"total_loss_qty": number | null,"total_loss_value": number | null,"wastage_qty": number,"wastage_value": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1200,6 +1200,12 @@ isOneToOne: false
                            },
 "allocate_payment":
 { Args: { "p_allocations": Json,"p_payment_id": number }; Returns: undefined
+                           },
+"assign_delivery_driver":
+{ Args: { "p_delivery_id": number,"p_driver_id": string }; Returns: undefined
+                           },
+"assign_route_driver":
+{ Args: { "p_delivered_on": string,"p_driver_id": string,"p_route_id": number }; Returns: number
                            },
 "cancel_order":
 { Args: { "p_order_id": number,"p_reason": string }; Returns: undefined

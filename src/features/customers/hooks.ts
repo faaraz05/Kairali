@@ -5,6 +5,8 @@ import type { CustomerFormValues, RouteFormValues } from "./schemas";
 
 export const customerKeys = {
   all: ["customers"] as const,
+  balances: ["customers", "balances"] as const,
+  orderTotals: ["customers", "order-totals"] as const,
   detail: (id: number) => ["customers", "detail", id] as const,
   routes: ["routes"] as const,
   products: ["products"] as const,
@@ -12,6 +14,20 @@ export const customerKeys = {
   priceHistory: (customerId: number, priceIds: number[]) =>
     ["customers", customerId, "price-history", priceIds] as const,
 };
+
+export function useCustomerBalances() {
+  return useQuery({
+    queryKey: customerKeys.balances,
+    queryFn: api.listCustomerBalances,
+  });
+}
+
+export function useCustomerOrderTotals() {
+  return useQuery({
+    queryKey: customerKeys.orderTotals,
+    queryFn: api.listCustomerOrderTotals,
+  });
+}
 
 export function useCustomers() {
   return useQuery({

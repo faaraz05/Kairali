@@ -9,7 +9,7 @@ import {
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 
 interface DataTableProps<TData> {
@@ -19,6 +19,7 @@ interface DataTableProps<TData> {
   pageSize?: number;
   emptyMessage?: string;
   onRowClick?: (row: TData) => void;
+  filterSlot?: ReactNode;
 }
 
 export function DataTable<TData>({
@@ -28,6 +29,7 @@ export function DataTable<TData>({
   pageSize = 10,
   emptyMessage = "No records found.",
   onRowClick,
+  filterSlot,
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
@@ -56,18 +58,21 @@ export function DataTable<TData>({
 
   return (
     <div className="space-y-3">
-      <div className="relative w-full sm:max-w-xs">
-        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
-        <input
-          type="search"
-          value={globalFilter}
-          onChange={(e) => {
-            setGlobalFilter(e.target.value);
-            table.setPageIndex(0);
-          }}
-          placeholder={searchPlaceholder}
-          className="w-full rounded-md border border-stone-300 bg-white py-2 pr-3 pl-9 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
-        />
+      <div className="flex w-full items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+          <input
+            type="search"
+            value={globalFilter}
+            onChange={(e) => {
+              setGlobalFilter(e.target.value);
+              table.setPageIndex(0);
+            }}
+            placeholder={searchPlaceholder}
+            className="min-h-[40px] w-full rounded-md border border-stone-300 bg-white py-2 pr-3 pl-9 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+          />
+        </div>
+        {filterSlot}
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-stone-200 bg-white">

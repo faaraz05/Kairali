@@ -58,6 +58,44 @@ function toPayload(values: CustomerFormValues) {
   };
 }
 
+export async function listCustomerBalances(): Promise<
+  Array<{ customer_id: number; balance: number }>
+> {
+  const { data, error } = await supabase
+    .from("v_customer_balance")
+    .select("customer_id, balance");
+
+  if (error) throw toDbError(error);
+  return (data ?? [])
+    .filter((row) => row.customer_id !== null)
+    .map((row) => ({
+      customer_id: Number(row.customer_id),
+      balance: Number(row.balance ?? 0),
+    }));
+}
+
+export async function listCustomerOrderTotals(): Promise<
+  Array<{ customer_id: number; total_order_value: number }>
+> {
+  const { data, error } = await supabase
+    .from("v_order_value")
+    .select("customer_id, status, effective_value")
+    .neq("status", "Cancelled");
+
+  if (error) throw toDbError(error);
+  const totals = new Map<number, number>();
+  for (const row of data ?? []) {
+    if (row.customer_id === null) continue;
+    const customerId = Number(row.customer_id);
+    const val = Number(row.effective_value ?? 0);
+    totals.set(customerId, (totals.get(customerId) ?? 0) + val);
+  }
+  return Array.from(totals.entries()).map(([customer_id, total_order_value]) => ({
+    customer_id,
+    total_order_value: Number(total_order_value.toFixed(2)),
+  }));
+}
+
 export async function listCustomers(): Promise<CustomerWithRoute[]> {
   const { data, error } = await supabase
     .from("customers")

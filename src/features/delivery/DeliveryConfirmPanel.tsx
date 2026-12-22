@@ -141,10 +141,12 @@ export function DeliveryConfirmPanel({
     updateDraft(orderItemId, (prev) => {
       const current = parseNonNegInt(prev[field]);
       const nextVal = Math.max(0, current + delta);
-      const nextDelivered =
-        field === "delivered" ? nextVal : parseNonNegInt(prev.delivered);
       const nextReturned =
         field === "returned" ? nextVal : parseNonNegInt(prev.returned);
+      const nextDelivered =
+        field === "delivered"
+          ? nextVal
+          : Math.max(0, prev.ordered_qty - nextReturned);
       const stillOver = isOverDeliveredLine(
         nextDelivered,
         nextReturned,
@@ -152,7 +154,8 @@ export function DeliveryConfirmPanel({
       );
       return {
         ...prev,
-        [field]: String(nextVal),
+        delivered: String(nextDelivered),
+        returned: String(nextReturned),
         over_delivered: stillOver ? prev.over_delivered : false,
       };
     });
@@ -450,14 +453,18 @@ export function DeliveryConfirmPanel({
                         const val = e.target.value;
                         const num = parseNonNegInt(val);
                         updateDraft(draft.order_item_id, (prev) => {
-                          const del = parseNonNegInt(prev.delivered);
+                          const nextDelivered = Math.max(
+                            0,
+                            prev.ordered_qty - num,
+                          );
                           const stillOver = isOverDeliveredLine(
-                            del,
+                            nextDelivered,
                             num,
                             prev.ordered_qty,
                           );
                           return {
                             ...prev,
+                            delivered: String(nextDelivered),
                             returned: val,
                             over_delivered: stillOver
                               ? prev.over_delivered

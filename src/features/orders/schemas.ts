@@ -227,13 +227,21 @@ export function computeOrderTotal(
   return roundMoney(sum);
 }
 
+export const WALK_IN_CUSTOMER_NAME = "Walk-in Customer";
+
+export function isWalkInCustomerName(name?: string | null): boolean {
+  return (name ?? "").trim().toLowerCase() === WALK_IN_CUSTOMER_NAME.toLowerCase();
+}
+
+export type QuickOrderPaymentMode = "cash" | "UPI";
+
 export function canMutateOrders(role?: UserRole | null): boolean {
-  return role === "owner" || role === "sales";
+  return role === "owner" || role === "accountant" || role === "sales";
 }
 
 /**
  * D-02 editability rules:
- * - Owner and Sales can mutate; Accountant is strictly read-only.
+ * - Owner, Accountant, and Sales can mutate.
  * - New: editable.
  * - Pending: editable until any delivery line is confirmed.
  * - Delivered / Cancelled: read-only.
@@ -251,7 +259,7 @@ export function canEditOrder(params: {
 
 /**
  * D-02 cancellation rules:
- * - Owner and Sales can cancel; Accountant is strictly read-only.
+ * - Owner, Accountant, and Sales can cancel.
  * - New: cancellable (with mandatory reason).
  * - Pending: cancellable (with mandatory reason) until any delivery line is confirmed.
  * - Delivered / Cancelled: not cancellable.

@@ -93,6 +93,8 @@ export function useConfirmDelivery() {
       void queryClient.invalidateQueries({
         queryKey: deliveryKeys.assignableItems,
       });
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["customers"] });
       toast({ title: "Delivery confirmed", variant: "success" });
     },
     onError: (err: Error) => {

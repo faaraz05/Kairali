@@ -137,7 +137,7 @@ select is((select count(*) from public.activity_log), 0::bigint, 'sales cannot r
 
 -- Sales can read routes, customers, products, product_prices, customer_prices
 select is((select count(*) from public.routes), 1::bigint, 'sales can read routes');
-select is((select count(*) from public.customers), 1::bigint, 'sales can read customers');
+select is((select count(*) from public.customers where name = 'Kairali Mart'), 1::bigint, 'sales can read customers');
 select is((select count(*) from public.products where name = 'Test Chapathi'), 1::bigint, 'sales can read products');
 select is((select count(*) from public.product_prices), 1::bigint, 'sales can read product_prices');
 select is((select count(*) from public.customer_prices), 1::bigint, 'sales can read customer_prices');

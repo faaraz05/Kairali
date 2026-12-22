@@ -224,6 +224,19 @@ export function useRepeatOrder() {
   });
 }
 
+export function useRecordOrderPayment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: api.RecordOrderPaymentInput) =>
+      api.recordOrderPayment(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
+    },
+  });
+}
+
 export function useSaveOrderTemplate() {
   const queryClient = useQueryClient();
   const { toast } = useToast();

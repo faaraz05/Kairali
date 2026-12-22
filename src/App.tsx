@@ -45,6 +45,11 @@ const OrdersPage = lazy(() =>
     default: m.OrdersPage,
   })),
 );
+const NewOrderPage = lazy(() =>
+  import("./features/orders/NewOrderPage").then((m) => ({
+    default: m.NewOrderPage,
+  })),
+);
 const OrderDetailPage = lazy(() =>
   import("./features/orders/OrderDetailPage").then((m) => ({
     default: m.OrderDetailPage,
@@ -63,11 +68,6 @@ const CashPage = lazy(() =>
 const PaymentsPage = lazy(() =>
   import("./features/payments/PaymentsPage").then((m) => ({
     default: m.PaymentsPage,
-  })),
-);
-const PosPage = lazy(() =>
-  import("./features/pos/PosPage").then((m) => ({
-    default: m.PosPage,
   })),
 );
 const ProductsPage = lazy(() =>
@@ -118,7 +118,6 @@ const IMPLEMENTED_PATHS = new Set([
   "/orders",
   "/deliveries",
   "/payments",
-  "/pos",
   "/cash",
   "/production",
   "/products",
@@ -180,7 +179,7 @@ export function App() {
                     />
                   </Route>
 
-                  {/* Orders (Owner & Sales R/W; Accountant read-only) */}
+                  {/* Orders (Owner, Accountant, & Sales R/W) */}
                   <Route
                     element={
                       <RequireRole
@@ -189,6 +188,7 @@ export function App() {
                     }
                   >
                     <Route path="/orders" element={<OrdersPage />} />
+                    <Route path="/orders/new" element={<NewOrderPage />} />
                     <Route
                       path="/orders/summary"
                       element={<DailyOrderSummaryPage />}
@@ -208,13 +208,12 @@ export function App() {
                     <Route path="/payments" element={<PaymentsPage />} />
                   </Route>
 
-                  {/* POS Billing & Cash Closing / Expenses (Owner & Accountant only; Sales blocked) */}
+                  {/* Cash Closing / Expenses (Owner & Accountant only; Sales blocked) */}
                   <Route
                     element={
                       <RequireRole allowedRoles={["owner", "accountant"]} />
                     }
                   >
-                    <Route path="/pos" element={<PosPage />} />
                     <Route path="/cash" element={<CashPage />} />
                   </Route>
 

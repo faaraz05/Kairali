@@ -190,26 +190,26 @@ describe("Pricing and D-02 rule helpers", () => {
     ).toBe(762.5);
   });
 
-  it("enforces D-02 edit/cancel rules and Accountant read-only", () => {
+  it("enforces D-02 edit/cancel rules for Owner, Accountant, and Sales", () => {
     expect(canMutateOrders("owner")).toBe(true);
     expect(canMutateOrders("sales")).toBe(true);
-    expect(canMutateOrders("accountant")).toBe(false);
+    expect(canMutateOrders("accountant")).toBe(true);
 
-    // Accountant is always read-only even on New orders
+    // Accountant can edit/cancel New orders
     expect(
       canEditOrder({
         status: "New",
         hasConfirmedDeliveryLine: false,
         role: "accountant",
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       canCancelOrder({
         status: "New",
         hasConfirmedDeliveryLine: false,
         role: "accountant",
       }),
-    ).toBe(false);
+    ).toBe(true);
 
     // Owner/Sales on New
     expect(

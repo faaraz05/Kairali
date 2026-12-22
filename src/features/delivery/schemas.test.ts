@@ -6,13 +6,10 @@ import {
   computeStopValues,
 } from "./schemas";
 
-const VALID_DRIVER_UUID = "11111111-2222-4333-8444-555555555555";
-
 describe("CreateDeliverySchema", () => {
-  it("accepts a valid delivery creation payload", () => {
+  it("accepts a valid delivery creation payload without driver_id", () => {
     const result = CreateDeliverySchema.safeParse({
       route_id: 2,
-      driver_id: VALID_DRIVER_UUID,
       delivered_on: "2026-12-06",
       order_item_ids: [101, 102],
     });
@@ -21,17 +18,15 @@ describe("CreateDeliverySchema", () => {
     if (result.success) {
       expect(result.data).toEqual({
         route_id: 2,
-        driver_id: VALID_DRIVER_UUID,
         delivered_on: "2026-12-06",
         order_item_ids: [101, 102],
       });
     }
   });
 
-  it("rejects empty order_item_ids, invalid driver UUID, and invalid date", () => {
+  it("rejects empty order_item_ids, invalid route, and invalid date", () => {
     const result = CreateDeliverySchema.safeParse({
       route_id: 0,
-      driver_id: "not-a-uuid",
       delivered_on: "2026-02-30",
       order_item_ids: [],
     });
@@ -40,7 +35,6 @@ describe("CreateDeliverySchema", () => {
     if (!result.success) {
       const paths = result.error.issues.map((i) => i.path[0]);
       expect(paths).toContain("route_id");
-      expect(paths).toContain("driver_id");
       expect(paths).toContain("delivered_on");
       expect(paths).toContain("order_item_ids");
     }

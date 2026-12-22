@@ -344,6 +344,39 @@ export async function repeatOrder(
   return Number(data);
 }
 
+export interface RecordOrderPaymentInput {
+  orderId: number;
+  customerId: number;
+  mode: "cash" | "UPI";
+  amount: number;
+  paidOn: string;
+  clientRequestId: string;
+  reference?: string;
+}
+
+export async function recordOrderPayment(
+  input: RecordOrderPaymentInput,
+): Promise<number> {
+  const { data, error } = await supabase.rpc("record_payment", {
+    p_customer_id: input.customerId,
+    p_amount: input.amount,
+    p_mode: input.mode,
+    p_paid_on: input.paidOn,
+    p_reference: input.reference ?? `Order #${input.orderId}`,
+    p_allocations: [
+      {
+        order_id: input.orderId,
+        pos_sale_id: null,
+        amount: input.amount,
+      },
+    ] as unknown as Json,
+    p_client_request_id: input.clientRequestId,
+  });
+
+  if (error) throw toDbError(error);
+  return Number(data);
+}
+
 export async function saveOrderTemplate(
   values: TemplateFormValues,
 ): Promise<number> {

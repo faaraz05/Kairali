@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { FormDialog } from "../../components/FormDialog";
 import type { EmployeeWithProfile } from "./api";
@@ -20,6 +21,8 @@ export function ResetPasswordDialog({
   onSubmitValues,
   submitting = false,
 }: ResetPasswordDialogProps) {
+  const [showPassword, setShowPassword] = useState(false);
+
   const {
     register,
     handleSubmit,
@@ -39,11 +42,13 @@ export function ResetPasswordDialog({
       user_id: open && employee?.user_id ? employee.user_id : "",
       new_password: "",
     });
+    setShowPassword(false);
   }, [open, employee, reset]);
 
   const handleClose = () => {
     if (submitting) return;
     reset({ user_id: "", new_password: "" });
+    setShowPassword(false);
     onClose();
   };
 
@@ -102,14 +107,28 @@ export function ResetPasswordDialog({
           >
             New Password *
           </label>
-          <input
-            id="reset-new-password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="Minimum 10 characters"
-            {...register("new_password")}
-            className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
-          />
+          <div className="relative mt-1">
+            <input
+              id="reset-new-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Minimum 10 characters"
+              {...register("new_password")}
+              className="w-full rounded-md border border-stone-300 py-2 pr-10 pl-3 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+            />
+            <button
+              type="button"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute inset-y-0 right-0 flex items-center px-3 text-stone-500 hover:text-stone-700"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
           {errors.new_password ? (
             <p className="mt-1 text-xs text-red-600">
               {errors.new_password.message}

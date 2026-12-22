@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FormDialog } from "../../components/FormDialog";
 import { cn } from "../../lib/cn";
 import { formatDateIN, formatINR, todayIST } from "../../lib/format";
-import type { AssignableOrderItem, DriverOption, RouteRow } from "./api";
+import type { AssignableOrderItem, RouteRow } from "./api";
 import {
   CreateDeliverySchema,
   generateClientRequestId,
@@ -14,11 +14,8 @@ interface CreateDeliveryDialogProps {
   open: boolean;
   onClose: () => void;
   routes: RouteRow[];
-  drivers: DriverOption[];
   assignableItems: AssignableOrderItem[];
   loadingItems?: boolean;
-  defaultDriverId?: string;
-  lockDriver?: boolean;
   submitting?: boolean;
   onSubmitValues: (
     values: CreateDeliveryValues,
@@ -41,16 +38,12 @@ export function CreateDeliveryDialog({
   open,
   onClose,
   routes,
-  drivers,
   assignableItems,
   loadingItems = false,
-  defaultDriverId = "",
-  lockDriver = false,
   submitting = false,
   onSubmitValues,
 }: CreateDeliveryDialogProps) {
   const [routeId, setRouteId] = useState<string>("");
-  const [driverId, setDriverId] = useState<string>(defaultDriverId);
   const [deliveredOn, setDeliveredOn] = useState<string>(todayIST());
   const [selectedItemIds, setSelectedItemIds] = useState<number[]>([]);
   const [filterByRoute, setFilterByRoute] = useState<boolean>(true);
@@ -65,14 +58,13 @@ export function CreateDeliveryDialog({
     if (!open) return;
     clientRequestIdRef.current = generateClientRequestId();
     setRouteId(routes[0] ? String(routes[0].id) : "");
-    setDriverId(defaultDriverId || drivers[0]?.user_id || "");
     setDeliveredOn(todayIST());
     setSelectedItemIds([]);
     setFilterByRoute(true);
     setSearchQuery("");
     setFormErrors({});
     setSubmitError(null);
-  }, [open, routes, drivers, defaultDriverId]);
+  }, [open, routes]);
 
   const selectedRouteNum = routeId ? Number(routeId) : null;
 
@@ -187,7 +179,6 @@ export function CreateDeliveryDialog({
 
     const parsed = CreateDeliverySchema.safeParse({
       route_id: routeId,
-      driver_id: driverId,
       delivered_on: deliveredOn,
       order_item_ids: selectedItemIds,
     });
@@ -224,7 +215,7 @@ export function CreateDeliveryDialog({
       open={open}
       onClose={isBusy ? () => {} : onClose}
       title="Create Delivery"
-      description="Assign pending order items across one or more orders to a route and driver."
+      description="Assign pending order items across one or more orders to a route. The driver will be assigned automatically when delivery status is updated."
       footer={
         <>
           <button
@@ -312,34 +303,6 @@ export function CreateDeliveryDialog({
               </p>
             ) : null}
           </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="create-delivery-driver"
-            className="block text-xs font-semibold text-stone-700"
-          >
-            Driver / Salesperson *
-          </label>
-          <select
-            id="create-delivery-driver"
-            value={driverId}
-            disabled={lockDriver}
-            onChange={(e) => setDriverId(e.target.value)}
-            className="mt-1 min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 text-base text-stone-900 disabled:bg-stone-100 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
-          >
-            <option value="">Select driver</option>
-            {drivers.map((driver) => (
-              <option key={driver.user_id} value={driver.user_id}>
-                {driver.name} ({driver.role})
-              </option>
-            ))}
-          </select>
-          {formErrors.driver_id ? (
-            <p className="mt-1 text-xs font-medium text-red-700">
-              {formErrors.driver_id}
-            </p>
-          ) : null}
         </div>
 
         <div className="space-y-2 rounded-lg border border-stone-200 bg-stone-50 p-3">

@@ -1,4 +1,6 @@
 export { OrdersPage } from "./OrdersPage";
+export { NewOrderPage } from "./NewOrderPage";
+export { QuickOrderPanel } from "./QuickOrderPanel";
 export { OrderDetailPage } from "./OrderDetailPage";
 export { DailyOrderSummaryPage } from "./DailyOrderSummaryPage";
 export { OrderFormDialog } from "./OrderFormDialog";

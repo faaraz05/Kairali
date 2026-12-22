@@ -377,7 +377,7 @@ export function DashboardPage() {
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-stone-600">
                     <span className="h-2 w-2 rounded-full bg-sky-600" />
-                    Counter POS ({salesSplit?.counterPct.toFixed(0)}%)
+                    Walk-in Customers ({salesSplit?.counterPct.toFixed(0)}%)
                   </span>
                   <span className="font-semibold text-stone-900">
                     {formatINR(data.counter_sales)}

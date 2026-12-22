@@ -4,23 +4,20 @@ import {
   Copy,
   Eye,
   Plus,
-  RotateCcw,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../app/auth";
 import { DataTable } from "../../components/DataTable";
 import { ErrorState } from "../../components/ErrorState";
+import { FilterButton, FilterDialog } from "../../components/FilterDialog";
 import { LoadingState } from "../../components/LoadingState";
 import { cn } from "../../lib/cn";
 import { formatDateIN, formatINR, todayIST } from "../../lib/format";
-import { OrderFormDialog } from "./OrderFormDialog";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { RepeatOrderDialog } from "./RepeatOrderDialog";
 import type { OrderListRecord, OrderTemplateWithItems } from "./api";
 import {
-  useCreateOrder,
-  useCustomerPricesForOrder,
   useOrderCustomers,
   useOrderProducts,
   useOrderRoutes,
@@ -32,7 +29,6 @@ import {
 import {
   canMutateOrders,
   ORDER_STATUSES,
-  type OrderFormValues,
   type RepeatOrderValues,
 } from "./schemas";
 
@@ -49,8 +45,45 @@ export function OrdersPage() {
   const [customerFilter, setCustomerFilter] = useState<string>("all");
   const [routeFilter, setRouteFilter] = useState<string>("all");
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [selectedCustomerId, setSelectedCustomerId] = useState<number>(0);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftDate, setDraftDate] = useState<string>("");
+  const [draftStatus, setDraftStatus] = useState<string>("all");
+  const [draftCustomer, setDraftCustomer] = useState<string>("all");
+  const [draftRoute, setDraftRoute] = useState<string>("all");
+
+  const activeFilterCount =
+    (deliveryDateFilter !== "" ? 1 : 0) +
+    (statusFilter !== "all" ? 1 : 0) +
+    (customerFilter !== "all" ? 1 : 0) +
+    (routeFilter !== "all" ? 1 : 0);
+
+  const openFilters = () => {
+    setDraftDate(deliveryDateFilter);
+    setDraftStatus(statusFilter);
+    setDraftCustomer(customerFilter);
+    setDraftRoute(routeFilter);
+    setFilterOpen(true);
+  };
+
+  const applyFilters = () => {
+    setDeliveryDateFilter(draftDate);
+    setStatusFilter(draftStatus);
+    setCustomerFilter(draftCustomer);
+    setRouteFilter(draftRoute);
+    setFilterOpen(false);
+  };
+
+  const resetFilters = () => {
+    setDraftDate("");
+    setDraftStatus("all");
+    setDraftCustomer("all");
+    setDraftRoute("all");
+    setDeliveryDateFilter("");
+    setStatusFilter("all");
+    setCustomerFilter("all");
+    setRouteFilter("all");
+    setFilterOpen(false);
+  };
 
   const [repeatTarget, setRepeatTarget] = useState<{
     sourceType: "order" | "template";
@@ -69,9 +102,7 @@ export function OrdersPage() {
   const customersQuery = useOrderCustomers();
   const routesQuery = useOrderRoutes();
   const productsQuery = useOrderProducts();
-  const customerPricesQuery = useCustomerPricesForOrder(selectedCustomerId);
 
-  const createOrder = useCreateOrder();
   const repeatOrder = useRepeatOrder();
 
   const valueByOrderId = useMemo(() => {
@@ -84,15 +115,6 @@ export function OrdersPage() {
     }
     return map;
   }, [orderValuesQuery.data]);
-
-  const handleCreateOrder = async (
-    values: OrderFormValues,
-    clientRequestId: string,
-  ) => {
-    const orderId = await createOrder.mutateAsync({ values, clientRequestId });
-    setCreateOpen(false);
-    navigate(`/orders/${orderId}`);
-  };
 
   const handleRepeatOrder = async (
     values: RepeatOrderValues,
@@ -286,12 +308,6 @@ export function OrdersPage() {
     );
   }
 
-  const hasActiveFilters =
-    deliveryDateFilter !== "" ||
-    statusFilter !== "all" ||
-    customerFilter !== "all" ||
-    routeFilter !== "all";
-
   return (
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -312,17 +328,13 @@ export function OrdersPage() {
           </Link>
 
           {canMutate ? (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCustomerId(0);
-                setCreateOpen(true);
-              }}
+            <Link
+              to="/orders/new"
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-amber-700 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-800"
             >
               <Plus className="h-4 w-4" />
               New Order
-            </button>
+            </Link>
           ) : null}
         </div>
       </div>
@@ -359,8 +371,26 @@ export function OrdersPage() {
 
       {activeTab === "orders" ? (
         <>
-          {/* Filters */}
-          <div className="grid gap-3 rounded-lg border border-stone-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4">
+          <DataTable
+            data={ordersQuery.data ?? []}
+            columns={orderColumns}
+            searchPlaceholder="Search by order #, customer, route..."
+            emptyMessage="No orders match the current filters."
+            filterSlot={
+              <FilterButton
+                onClick={openFilters}
+                activeCount={activeFilterCount}
+              />
+            }
+          />
+
+          <FilterDialog
+            open={filterOpen}
+            onClose={() => setFilterOpen(false)}
+            onApply={applyFilters}
+            onReset={resetFilters}
+            title="Filter Orders"
+          >
             <div>
               <div className="flex items-center justify-between">
                 <label
@@ -371,8 +401,8 @@ export function OrdersPage() {
                 </label>
                 <button
                   type="button"
-                  onClick={() => setDeliveryDateFilter(todayIST())}
-                  className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-amber-800 hover:underline"
+                  onClick={() => setDraftDate(todayIST())}
+                  className="text-xs font-medium text-amber-800 hover:underline"
                 >
                   Today
                 </button>
@@ -380,9 +410,9 @@ export function OrdersPage() {
               <input
                 id="orders-filter-date"
                 type="date"
-                value={deliveryDateFilter}
-                onChange={(e) => setDeliveryDateFilter(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
+                value={draftDate}
+                onChange={(e) => setDraftDate(e.target.value)}
+                className="mt-1 min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
               />
             </div>
 
@@ -395,9 +425,9 @@ export function OrdersPage() {
               </label>
               <select
                 id="orders-filter-status"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
+                value={draftStatus}
+                onChange={(e) => setDraftStatus(e.target.value)}
+                className="mt-1 min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
               >
                 <option value="all">All statuses</option>
                 {ORDER_STATUSES.map((status) => (
@@ -417,9 +447,9 @@ export function OrdersPage() {
               </label>
               <select
                 id="orders-filter-customer"
-                value={customerFilter}
-                onChange={(e) => setCustomerFilter(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
+                value={draftCustomer}
+                onChange={(e) => setDraftCustomer(e.target.value)}
+                className="mt-1 min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
               >
                 <option value="all">All customers</option>
                 {(customersQuery.data ?? []).map((customer) => (
@@ -431,34 +461,17 @@ export function OrdersPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="orders-filter-route"
-                  className="block text-xs font-medium text-stone-600"
-                >
-                  Route
-                </label>
-                {hasActiveFilters ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeliveryDateFilter("");
-                      setStatusFilter("all");
-                      setCustomerFilter("all");
-                      setRouteFilter("all");
-                    }}
-                    className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs font-medium text-stone-600 hover:text-stone-900"
-                  >
-                    <RotateCcw className="h-3 w-3" />
-                    Reset
-                  </button>
-                ) : null}
-              </div>
+              <label
+                htmlFor="orders-filter-route"
+                className="block text-xs font-medium text-stone-600"
+              >
+                Route
+              </label>
               <select
                 id="orders-filter-route"
-                value={routeFilter}
-                onChange={(e) => setRouteFilter(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
+                value={draftRoute}
+                onChange={(e) => setDraftRoute(e.target.value)}
+                className="mt-1 min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm"
               >
                 <option value="all">All routes</option>
                 {(routesQuery.data ?? []).map((route) => (
@@ -468,14 +481,7 @@ export function OrdersPage() {
                 ))}
               </select>
             </div>
-          </div>
-
-          <DataTable
-            data={ordersQuery.data ?? []}
-            columns={orderColumns}
-            searchPlaceholder="Search by order #, customer, route..."
-            emptyMessage="No orders match the current filters."
-          />
+          </FilterDialog>
         </>
       ) : (
         <DataTable
@@ -485,22 +491,6 @@ export function OrdersPage() {
           emptyMessage="No saved order templates yet. Open any order and click Save as Template."
         />
       )}
-
-      {canMutate ? (
-        <OrderFormDialog
-          open={createOpen}
-          onClose={() => setCreateOpen(false)}
-          mode="create"
-          customers={customersQuery.data ?? []}
-          routes={routesQuery.data ?? []}
-          products={productsQuery.data ?? []}
-          customerPrices={customerPricesQuery.data ?? []}
-          loadingCustomerPrices={customerPricesQuery.isFetching}
-          onCustomerChange={setSelectedCustomerId}
-          onCreateOrder={handleCreateOrder}
-          submitting={createOrder.isPending}
-        />
-      ) : null}
 
       {canMutate && repeatTarget ? (
         <RepeatOrderDialog

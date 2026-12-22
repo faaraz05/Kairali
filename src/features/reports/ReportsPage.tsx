@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../app/auth";
 import { ErrorState } from "../../components/ErrorState";
+import { FilterButton, FilterDialog } from "../../components/FilterDialog";
 import { LoadingState } from "../../components/LoadingState";
 import { useToast } from "../../components/Toast";
 import { formatDateIN, formatINR, todayIST } from "../../lib/format";
@@ -84,6 +85,41 @@ function CustomerCreditReportView({ hasAccess }: { hasAccess: boolean }) {
   const [customerType, setCustomerType] = useState<CustomerTypeFilter>("all");
   const [overLimitOnly, setOverLimitOnly] = useState<boolean>(false);
   const [search, setSearch] = useState<string>("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftAsOf, setDraftAsOf] = useState<string>(() => todayIST());
+  const [draftCustomerType, setDraftCustomerType] =
+    useState<CustomerTypeFilter>("all");
+  const [draftOverLimitOnly, setDraftOverLimitOnly] = useState<boolean>(false);
+
+  const activeFilterCount =
+    (asOf !== todayIST() ? 1 : 0) +
+    (customerType !== "all" ? 1 : 0) +
+    (overLimitOnly ? 1 : 0);
+
+  const openFilters = () => {
+    setDraftAsOf(asOf);
+    setDraftCustomerType(customerType);
+    setDraftOverLimitOnly(overLimitOnly);
+    setFilterOpen(true);
+  };
+
+  const applyFilters = () => {
+    setAsOf(draftAsOf);
+    setCustomerType(draftCustomerType);
+    setOverLimitOnly(draftOverLimitOnly);
+    setFilterOpen(false);
+  };
+
+  const resetFilters = () => {
+    const today = todayIST();
+    setDraftAsOf(today);
+    setDraftCustomerType("all");
+    setDraftOverLimitOnly(false);
+    setAsOf(today);
+    setCustomerType("all");
+    setOverLimitOnly(false);
+    setFilterOpen(false);
+  };
   const [sort, setSort] = useState<SortSpec<CustomerCreditSortKey>>({
     key: "outstanding",
     direction: "desc",
@@ -138,9 +174,46 @@ function CustomerCreditReportView({ hasAccess }: { hasAccess: boolean }) {
 
   return (
     <div className="space-y-4">
-      {/* Filters */}
-      <div className="rounded-lg border border-stone-200 bg-white p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {/* Full-width search bar + Filters modal + Export */}
+      <div className="space-y-2">
+        <div className="flex w-full items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <input
+              id="credit-search"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search customer by name..."
+              className="min-h-[40px] w-full rounded-md border border-stone-300 bg-white py-2 pr-3 pl-9 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+            />
+          </div>
+          <FilterButton
+            onClick={openFilters}
+            activeCount={activeFilterCount}
+          />
+          <button
+            type="button"
+            onClick={() => void handleExport()}
+            disabled={
+              !isDateValid || query.isLoading || query.isError || isExporting
+            }
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-md bg-amber-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden sm:inline">
+              {isExporting ? "Exporting..." : "Export Excel"}
+            </span>
+          </button>
+        </div>
+
+        <FilterDialog
+          open={filterOpen}
+          onClose={() => setFilterOpen(false)}
+          onApply={applyFilters}
+          onReset={resetFilters}
+          title="Filter Customer Credit"
+        >
           <div>
             <label
               htmlFor="credit-as-of"
@@ -151,9 +224,9 @@ function CustomerCreditReportView({ hasAccess }: { hasAccess: boolean }) {
             <input
               id="credit-as-of"
               type="date"
-              value={asOf}
-              onChange={(e) => setAsOf(e.target.value)}
-              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+              value={draftAsOf}
+              onChange={(e) => setDraftAsOf(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
             />
           </div>
 
@@ -166,11 +239,11 @@ function CustomerCreditReportView({ hasAccess }: { hasAccess: boolean }) {
             </label>
             <select
               id="credit-customer-type"
-              value={customerType}
+              value={draftCustomerType}
               onChange={(e) =>
-                setCustomerType(e.target.value as CustomerTypeFilter)
+                setDraftCustomerType(e.target.value as CustomerTypeFilter)
               }
-              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+              className="mt-1 min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
             >
               {CUSTOMER_TYPE_FILTERS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -180,52 +253,16 @@ function CustomerCreditReportView({ hasAccess }: { hasAccess: boolean }) {
             </select>
           </div>
 
-          <div>
-            <label
-              htmlFor="credit-search"
-              className="block text-xs font-medium text-stone-600"
-            >
-              Search customer
-            </label>
-            <div className="relative mt-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
-              <input
-                id="credit-search"
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name..."
-                className="w-full rounded-md border border-stone-300 bg-white py-2 pr-3 pl-9 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-end pb-1">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-stone-700">
-              <input
-                type="checkbox"
-                checked={overLimitOnly}
-                onChange={(e) => setOverLimitOnly(e.target.checked)}
-                className="h-4 w-4 rounded border-stone-300 text-amber-700 focus:ring-amber-600"
-              />
-              Over limit only
-            </label>
-          </div>
-
-          <div className="flex items-end justify-start lg:justify-end">
-            <button
-              type="button"
-              onClick={() => void handleExport()}
-              disabled={
-                !isDateValid || query.isLoading || query.isError || isExporting
-              }
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50 lg:w-auto"
-            >
-              <Download className="h-4 w-4" />
-              {isExporting ? "Exporting..." : "Export Excel"}
-            </button>
-          </div>
-        </div>
+          <label className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-md border border-stone-200 bg-stone-50 px-3 text-sm font-medium text-stone-700">
+            <input
+              type="checkbox"
+              checked={draftOverLimitOnly}
+              onChange={(e) => setDraftOverLimitOnly(e.target.checked)}
+              className="h-4 w-4 rounded border-stone-300 text-amber-700 focus:ring-amber-600"
+            />
+            Over limit only
+          </label>
+        </FilterDialog>
         {isDateValid ? (
           <p className="mt-2 text-xs text-stone-500">
             Showing balances and FIFO ageing as of{" "}
@@ -539,6 +576,43 @@ function SalesSummaryReportView({ hasAccess }: { hasAccess: boolean }) {
   const [toDate, setToDate] = useState<string>(() => todayIST());
   const [groupBy, setGroupBy] = useState<SalesGroupBy>("customer");
   const [search, setSearch] = useState<string>("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftFrom, setDraftFrom] = useState<string>(() =>
+    defaultMonthStartIST(),
+  );
+  const [draftTo, setDraftTo] = useState<string>(() => todayIST());
+  const [draftGroupBy, setDraftGroupBy] = useState<SalesGroupBy>("customer");
+
+  const activeFilterCount =
+    (fromDate !== defaultMonthStartIST() ? 1 : 0) +
+    (toDate !== todayIST() ? 1 : 0) +
+    (groupBy !== "customer" ? 1 : 0);
+
+  const openFilters = () => {
+    setDraftFrom(fromDate);
+    setDraftTo(toDate);
+    setDraftGroupBy(groupBy);
+    setFilterOpen(true);
+  };
+
+  const applyFilters = () => {
+    setFromDate(draftFrom);
+    setToDate(draftTo);
+    setGroupBy(draftGroupBy);
+    setFilterOpen(false);
+  };
+
+  const resetFilters = () => {
+    const start = defaultMonthStartIST();
+    const end = todayIST();
+    setDraftFrom(start);
+    setDraftTo(end);
+    setDraftGroupBy("customer");
+    setFromDate(start);
+    setToDate(end);
+    setGroupBy("customer");
+    setFilterOpen(false);
+  };
   const [sort, setSort] = useState<SortSpec<SalesSummarySortKey>>({
     key: "total_sales",
     direction: "desc",
@@ -603,9 +677,49 @@ function SalesSummaryReportView({ hasAccess }: { hasAccess: boolean }) {
 
   return (
     <div className="space-y-4">
-      {/* Filters */}
-      <div className="rounded-lg border border-stone-200 bg-white p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {/* Full-width search bar + Filters modal + Export */}
+      <div className="space-y-2">
+        <div className="flex w-full items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <input
+              id="sales-search"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={`Search by ${SALES_GROUP_BY_LABELS[groupBy].toLowerCase()}...`}
+              className="min-h-[40px] w-full rounded-md border border-stone-300 bg-white py-2 pr-3 pl-9 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+            />
+          </div>
+          <FilterButton
+            onClick={openFilters}
+            activeCount={activeFilterCount}
+          />
+          <button
+            type="button"
+            onClick={() => void handleExport()}
+            disabled={
+              Boolean(dateRangeError) ||
+              query.isLoading ||
+              query.isError ||
+              isExporting
+            }
+            className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-2 rounded-md bg-amber-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            <span className="hidden sm:inline">
+              {isExporting ? "Exporting..." : "Export Excel"}
+            </span>
+          </button>
+        </div>
+
+        <FilterDialog
+          open={filterOpen}
+          onClose={() => setFilterOpen(false)}
+          onApply={applyFilters}
+          onReset={resetFilters}
+          title="Filter Sales Summary"
+        >
           <div>
             <label
               htmlFor="sales-from-date"
@@ -616,9 +730,9 @@ function SalesSummaryReportView({ hasAccess }: { hasAccess: boolean }) {
             <input
               id="sales-from-date"
               type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+              value={draftFrom}
+              onChange={(e) => setDraftFrom(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
             />
           </div>
 
@@ -632,9 +746,9 @@ function SalesSummaryReportView({ hasAccess }: { hasAccess: boolean }) {
             <input
               id="sales-to-date"
               type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+              value={draftTo}
+              onChange={(e) => setDraftTo(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
             />
           </div>
 
@@ -647,9 +761,9 @@ function SalesSummaryReportView({ hasAccess }: { hasAccess: boolean }) {
             </label>
             <select
               id="sales-group-by"
-              value={groupBy}
-              onChange={(e) => setGroupBy(e.target.value as SalesGroupBy)}
-              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+              value={draftGroupBy}
+              onChange={(e) => setDraftGroupBy(e.target.value as SalesGroupBy)}
+              className="mt-1 min-h-[40px] w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
             >
               {SALES_GROUP_BY_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -658,44 +772,7 @@ function SalesSummaryReportView({ hasAccess }: { hasAccess: boolean }) {
               ))}
             </select>
           </div>
-
-          <div>
-            <label
-              htmlFor="sales-search"
-              className="block text-xs font-medium text-stone-600"
-            >
-              Search {SALES_GROUP_BY_LABELS[groupBy].toLowerCase()}
-            </label>
-            <div className="relative mt-1">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
-              <input
-                id="sales-search"
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={`Filter by ${SALES_GROUP_BY_LABELS[groupBy].toLowerCase()}...`}
-                className="w-full rounded-md border border-stone-300 bg-white py-2 pr-3 pl-9 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="flex items-end justify-start lg:justify-end">
-            <button
-              type="button"
-              onClick={() => void handleExport()}
-              disabled={
-                Boolean(dateRangeError) ||
-                query.isLoading ||
-                query.isError ||
-                isExporting
-              }
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-50 lg:w-auto"
-            >
-              <Download className="h-4 w-4" />
-              {isExporting ? "Exporting..." : "Export Excel"}
-            </button>
-          </div>
-        </div>
+        </FilterDialog>
 
         {dateRangeError ? (
           <p role="alert" className="mt-2 text-xs font-medium text-red-700">

@@ -18,9 +18,6 @@ export const CreateDeliverySchema = z.object({
     .number({ invalid_type_error: "Select a route" })
     .int("Select a route")
     .positive("Select a route"),
-  driver_id: z
-    .string({ required_error: "Select a driver" })
-    .uuid("Select a valid driver"),
   delivered_on: z
     .string({ required_error: "Delivery date is required" })
     .refine(isValidCalendarDate, "Enter a valid delivery date (YYYY-MM-DD)"),

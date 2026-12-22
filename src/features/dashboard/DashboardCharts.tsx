@@ -63,7 +63,7 @@ export default function DashboardCharts({
               Daily Sales Trend
             </h2>
             <p className="text-xs text-stone-500">
-              Customer orders vs Counter POS sales (INR)
+              Customer orders vs Walk-in customers sales (INR)
             </p>
           </div>
         </div>
@@ -98,7 +98,7 @@ export default function DashboardCharts({
                     formatTooltipCurrency(value),
                     name === "customer_sales"
                       ? "Customer Orders"
-                      : "Counter POS",
+                      : "Walk-in Customers",
                   ]}
                   contentStyle={{
                     borderRadius: "0.5rem",
@@ -110,7 +110,7 @@ export default function DashboardCharts({
                   formatter={(value) =>
                     value === "customer_sales"
                       ? "Customer Orders"
-                      : "Counter POS"
+                      : "Walk-in Customers"
                   }
                   wrapperStyle={{ fontSize: "0.75rem" }}
                 />

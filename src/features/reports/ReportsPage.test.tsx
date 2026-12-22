@@ -175,8 +175,10 @@ describe("ReportsPage", () => {
       "Kochi Mart",
     ]);
 
-    // Apply Over limit only filter
+    // Apply Over limit only filter inside Filters modal
+    fireEvent.click(screen.getByRole("button", { name: /filters/i }));
     fireEvent.click(screen.getByLabelText(/over limit only/i));
+    fireEvent.click(screen.getByRole("button", { name: /^apply$/i }));
     expect(screen.queryByRole("link", { name: "Kochi Mart" })).toBeNull();
     expect(screen.getByRole("link", { name: "Hotel Sagar" })).toBeTruthy();
     expect(totalsRow.textContent).toContain("6,500.00");
@@ -227,11 +229,13 @@ describe("ReportsPage", () => {
     expect(totalsRow.textContent).toContain("2,250.00");
     expect(totalsRow.textContent).toContain("5,250.00");
 
-    // Switch group_by to product
+    // Switch group_by to product inside Filters modal
     mocks.rpc.mockResolvedValueOnce({ data: [], error: null });
+    fireEvent.click(screen.getByRole("button", { name: /filters/i }));
     fireEvent.change(screen.getByLabelText(/group by/i), {
       target: { value: "product" },
     });
+    fireEvent.click(screen.getByRole("button", { name: /^apply$/i }));
 
     await waitFor(() => {
       expect(mocks.rpc).toHaveBeenCalledWith(
@@ -265,12 +269,14 @@ describe("ReportsPage", () => {
     await screen.findByText("Hotel Sagar");
     mocks.rpc.mockClear();
 
+    fireEvent.click(screen.getByRole("button", { name: /filters/i }));
     fireEvent.change(screen.getByLabelText(/from date/i), {
       target: { value: "2099-12-25" },
     });
     fireEvent.change(screen.getByLabelText(/to date/i), {
       target: { value: "2099-12-10" },
     });
+    fireEvent.click(screen.getByRole("button", { name: /^apply$/i }));
 
     expect(
       await screen.findByText(/from date cannot be after to date/i),

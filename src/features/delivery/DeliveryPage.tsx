@@ -7,11 +7,13 @@ import {
   MapPin,
   Phone,
   Plus,
+  Search,
   Truck,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useAuth } from "../../app/auth";
 import { ErrorState } from "../../components/ErrorState";
+import { FilterButton, FilterDialog } from "../../components/FilterDialog";
 import { LoadingState } from "../../components/LoadingState";
 import { cn } from "../../lib/cn";
 import { formatDateIN, formatINR, todayIST } from "../../lib/format";
@@ -49,8 +51,50 @@ export function DeliveryPage() {
     "all",
   );
   const [driverFilter, setDriverFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [draftDate, setDraftDate] = useState<string>(todayIST());
+  const [draftShowAllDates, setDraftShowAllDates] = useState<boolean>(false);
+  const [draftStatus, setDraftStatus] = useState<"all" | DeliveryStatus>("all");
+  const [draftDriver, setDraftDriver] = useState<string>("all");
+
   const [createOpen, setCreateOpen] = useState<boolean>(false);
   const [expandedStopKey, setExpandedStopKey] = useState<string | null>(null);
+
+  const activeFilterCount =
+    (showAllDates || selectedDate !== todayIST() ? 1 : 0) +
+    (statusFilter !== "all" ? 1 : 0) +
+    (!isSales && driverFilter !== "all" ? 1 : 0);
+
+  const openFilters = () => {
+    setDraftDate(selectedDate);
+    setDraftShowAllDates(showAllDates);
+    setDraftStatus(statusFilter);
+    setDraftDriver(driverFilter);
+    setFilterOpen(true);
+  };
+
+  const applyFilters = () => {
+    setSelectedDate(draftDate);
+    setShowAllDates(draftShowAllDates);
+    setStatusFilter(draftStatus);
+    setDriverFilter(draftDriver);
+    setFilterOpen(false);
+  };
+
+  const resetFilters = () => {
+    const today = todayIST();
+    setDraftDate(today);
+    setDraftShowAllDates(false);
+    setDraftStatus("all");
+    setDraftDriver("all");
+    setSelectedDate(today);
+    setShowAllDates(false);
+    setStatusFilter("all");
+    setDriverFilter("all");
+    setFilterOpen(false);
+  };
 
   const queryDate = showAllDates ? undefined : selectedDate || undefined;
   const deliveriesQuery = useDeliveries(queryDate);
@@ -71,9 +115,15 @@ export function DeliveryPage() {
 
   const visibleDeliveries = useMemo<DeliveryWithItems[]>(() => {
     const raw = deliveriesQuery.data ?? [];
+    const q = searchQuery.trim().toLowerCase();
     return raw.filter((delivery) => {
-      // Defensive client-side enforcement: Sales sees own deliveries only
-      if (isSales && profile?.userId && delivery.driver_id !== profile.userId) {
+      // Defensive client-side enforcement: Sales sees own deliveries (plus unassigned created by them)
+      if (
+        isSales &&
+        profile?.userId &&
+        delivery.driver_id !== null &&
+        delivery.driver_id !== profile.userId
+      ) {
         return false;
       }
       if (statusFilter !== "all" && delivery.status !== statusFilter) {
@@ -82,13 +132,39 @@ export function DeliveryPage() {
       if (
         !isSales &&
         driverFilter !== "all" &&
-        delivery.driver_id !== driverFilter
+        (driverFilter === "unassigned"
+          ? delivery.driver_id !== null
+          : delivery.driver_id !== driverFilter)
       ) {
         return false;
       }
+      if (q) {
+        const hay = [
+          `#${delivery.id}`,
+          delivery.route_name ?? "",
+          formatDriverDisplay(delivery.driver_id, driverMap, profile),
+          ...delivery.items.flatMap((i) => [
+            i.customer_name,
+            i.delivery_address ?? "",
+            i.product_name,
+            `#${i.order_id}`,
+          ]),
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [deliveriesQuery.data, isSales, profile?.userId, statusFilter, driverFilter]);
+  }, [
+    deliveriesQuery.data,
+    isSales,
+    profile,
+    statusFilter,
+    driverFilter,
+    searchQuery,
+    driverMap,
+  ]);
 
   const distinctDriversForFilter = useMemo(() => {
     const options = new Map<string, string>();
@@ -96,7 +172,7 @@ export function DeliveryPage() {
       options.set(driver.user_id, driver.name);
     }
     for (const delivery of deliveriesQuery.data ?? []) {
-      if (!options.has(delivery.driver_id)) {
+      if (delivery.driver_id && !options.has(delivery.driver_id)) {
         options.set(
           delivery.driver_id,
           formatDriverDisplay(delivery.driver_id, driverMap, profile),
@@ -169,8 +245,28 @@ export function DeliveryPage() {
         ) : null}
       </div>
 
-      {/* Mobile-first Filter Bar */}
-      <div className="grid gap-3 rounded-xl border border-stone-200 bg-white p-3 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
+      {/* Full-width Search Bar + Filters Modal Trigger */}
+      <div className="flex w-full items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by customer, order #, route, driver..."
+            className="min-h-[40px] w-full rounded-md border border-stone-300 bg-white py-2 pr-3 pl-9 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+          />
+        </div>
+        <FilterButton onClick={openFilters} activeCount={activeFilterCount} />
+      </div>
+
+      <FilterDialog
+        open={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        onApply={applyFilters}
+        onReset={resetFilters}
+        title="Filter Deliveries"
+      >
         <div>
           <label
             htmlFor="delivery-date-filter"
@@ -184,36 +280,34 @@ export function DeliveryPage() {
               <input
                 id="delivery-date-filter"
                 type="date"
-                disabled={showAllDates}
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-stone-300 bg-white pr-2 pl-9 text-sm font-medium text-stone-900 disabled:bg-stone-100 disabled:text-stone-400"
+                disabled={draftShowAllDates}
+                value={draftDate}
+                onChange={(e) => setDraftDate(e.target.value)}
+                className="min-h-[40px] w-full rounded-lg border border-stone-300 bg-white pr-2 pl-9 text-sm font-medium text-stone-900 disabled:bg-stone-100 disabled:text-stone-400"
               />
             </div>
             <button
               type="button"
               onClick={() => {
-                setShowAllDates(false);
-                setSelectedDate(todayIST());
+                setDraftShowAllDates(false);
+                setDraftDate(todayIST());
               }}
-              className="min-h-[44px] rounded-lg border border-stone-300 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100"
+              className="min-h-[40px] rounded-lg border border-stone-300 bg-stone-50 px-3 text-xs font-semibold text-stone-800 hover:bg-stone-100"
             >
               Today
             </button>
           </div>
         </div>
 
-        <div className="flex items-end">
-          <label className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm font-medium text-stone-800">
-            <input
-              type="checkbox"
-              checked={showAllDates}
-              onChange={(e) => setShowAllDates(e.target.checked)}
-              className="h-5 w-5 rounded accent-amber-700"
-            />
-            Show all dates
-          </label>
-        </div>
+        <label className="flex min-h-[40px] w-full cursor-pointer items-center gap-2.5 rounded-lg border border-stone-200 bg-stone-50 px-3 text-sm font-medium text-stone-800">
+          <input
+            type="checkbox"
+            checked={draftShowAllDates}
+            onChange={(e) => setDraftShowAllDates(e.target.checked)}
+            className="h-4 w-4 rounded accent-amber-700"
+          />
+          Show all dates
+        </label>
 
         <div>
           <label
@@ -224,11 +318,11 @@ export function DeliveryPage() {
           </label>
           <select
             id="delivery-status-filter"
-            value={statusFilter}
+            value={draftStatus}
             onChange={(e) =>
-              setStatusFilter(e.target.value as "all" | DeliveryStatus)
+              setDraftStatus(e.target.value as "all" | DeliveryStatus)
             }
-            className="mt-1 min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-900"
+            className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-900"
           >
             <option value="all">All statuses</option>
             <option value="Pending">Pending</option>
@@ -246,11 +340,12 @@ export function DeliveryPage() {
             </label>
             <select
               id="delivery-driver-filter"
-              value={driverFilter}
-              onChange={(e) => setDriverFilter(e.target.value)}
-              className="mt-1 min-h-[44px] w-full rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-900"
+              value={draftDriver}
+              onChange={(e) => setDraftDriver(e.target.value)}
+              className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-900"
             >
               <option value="all">All drivers</option>
+              <option value="unassigned">Unassigned</option>
               {distinctDriversForFilter.map((driver) => (
                 <option key={driver.userId} value={driver.userId}>
                   {driver.name}
@@ -259,7 +354,7 @@ export function DeliveryPage() {
             </select>
           </div>
         ) : null}
-      </div>
+      </FilterDialog>
 
       {/* Deliveries & Stop Cards */}
       {visibleDeliveries.length === 0 ? (
@@ -287,7 +382,8 @@ export function DeliveryPage() {
               profile?.role === "owner" ||
               profile?.role === "accountant" ||
               (profile?.role === "sales" &&
-                delivery.driver_id === profile.userId);
+                (delivery.driver_id === null ||
+                  delivery.driver_id === profile.userId));
 
             return (
               <section
@@ -527,11 +623,8 @@ export function DeliveryPage() {
           open={createOpen}
           onClose={() => setCreateOpen(false)}
           routes={routesQuery.data ?? []}
-          drivers={driversQuery.data ?? []}
           assignableItems={assignableQuery.data ?? []}
           loadingItems={assignableQuery.isLoading}
-          defaultDriverId={isSales ? profile?.userId : undefined}
-          lockDriver={isSales}
           submitting={createDeliveryMutation.isPending}
           onSubmitValues={handleCreateDelivery}
         />

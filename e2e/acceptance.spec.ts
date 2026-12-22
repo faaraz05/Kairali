@@ -228,7 +228,6 @@ test.describe("PRD §9 Acceptance Criteria (E2E)", () => {
     }
     for (const forbidden of [
       "Dashboard",
-      "POS Billing",
       "Cash & Expenses",
       "Production",
       "Raw Materials & Stock",
@@ -242,9 +241,7 @@ test.describe("PRD §9 Acceptance Criteria (E2E)", () => {
       ).toHaveCount(0);
     }
     await page.goto("/pos");
-    await expect(
-      page.getByRole("heading", { name: "Access Restricted" }),
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/customers$/);
     await page.goto("/employees");
     await expect(
       page.getByRole("heading", { name: "Access Restricted" }),
@@ -260,7 +257,6 @@ test.describe("PRD §9 Acceptance Criteria (E2E)", () => {
       "Orders",
       "Deliveries",
       "Record Payment",
-      "POS Billing",
       "Cash & Expenses",
       "Production",
       "Raw Materials & Stock",

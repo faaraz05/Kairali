@@ -282,7 +282,7 @@ function setupSupabaseMocks(options?: {
 }
 
 describe("OrdersPage & OrderDetailPage role and D-02 rules", () => {
-  it("keeps Accountant strictly read-only on OrdersPage and OrderDetailPage", async () => {
+  it("allows Accountant to create, edit, and cancel New orders on OrdersPage and OrderDetailPage", async () => {
     mocks.useAuth.mockReturnValue({
       profile: {
         userId: "acc-1",
@@ -300,8 +300,9 @@ describe("OrdersPage & OrderDetailPage role and D-02 rules", () => {
       expect(screen.getByText("#42")).toBeTruthy();
     });
 
-    expect(screen.queryByRole("button", { name: /New Order/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Repeat/i })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /New Order/i }).getAttribute("href"),
+    ).toBe("/orders/new");
     expect(
       screen.getByRole("link", { name: /Daily Order Summary/i }),
     ).toBeTruthy();
@@ -314,13 +315,12 @@ describe("OrdersPage & OrderDetailPage role and D-02 rules", () => {
       expect(screen.getByText("Order #42")).toBeTruthy();
     });
 
-    expect(screen.getByText("Read-only access")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Edit Order/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Cancel Order/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Repeat Order/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /Edit Order/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Cancel Order/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Repeat Order/i })).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: /Save as Template/i }),
-    ).toBeNull();
+      screen.getByRole("button", { name: /Save as Template/i }),
+    ).toBeTruthy();
   });
 
   it("shows Edit & Cancel on Pending unconfirmed order and displays plan_warning when edit_order returns it", async () => {

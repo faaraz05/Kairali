@@ -43,7 +43,7 @@ export interface DeliveryStopItem {
 
 export interface DeliveryWithItems {
   id: number;
-  driver_id: string;
+  driver_id: string | null;
   route_id: number | null;
   route_name: string | null;
   delivered_on: string;
@@ -149,10 +149,13 @@ export function buildMapsHref(
 }
 
 export function formatDriverDisplay(
-  driverId: string,
+  driverId: string | null,
   driverMap: Map<string, DriverOption>,
   currentProfile?: Pick<UserProfile, "userId" | "employeeName"> | null,
 ): string {
+  if (!driverId) {
+    return "Unassigned";
+  }
   const known = driverMap.get(driverId);
   if (known) {
     return known.name;
@@ -306,7 +309,7 @@ export async function listDrivers(
 
 interface RawDeliveryRow {
   id: number;
-  driver_id: string;
+  driver_id: string | null;
   route_id: number | null;
   delivered_on: string;
   status: string;
@@ -468,9 +471,11 @@ export async function listDeliveries(params: {
     query = query.eq("delivered_on", params.deliveredOn);
   }
 
-  // Enforce Sales seeing only their own deliveries cleanly on client query as well as RLS
+  // Allow Sales to view their own deliveries and any unassigned deliveries (driver_id IS NULL)
   if (params.role === "sales" && params.currentUserId) {
-    query = query.eq("driver_id", params.currentUserId);
+    query = query.or(
+      `driver_id.eq.${params.currentUserId},driver_id.is.null`,
+    );
   }
 
   const { data, error } = await query;
@@ -481,7 +486,7 @@ export async function listDeliveries(params: {
   return rows
     .filter((d) => {
       if (params.role === "sales" && params.currentUserId) {
-        return d.driver_id === params.currentUserId;
+        return d.driver_id === null || d.driver_id === params.currentUserId;
       }
       return true;
     })
@@ -691,7 +696,7 @@ export async function createDelivery(
 ): Promise<number> {
   const { data, error } = await supabase.rpc("create_delivery", {
     p_route_id: values.route_id,
-    p_driver_id: values.driver_id,
+    p_driver_id: null as unknown as string,
     p_delivered_on: values.delivered_on,
     p_order_item_ids: values.order_item_ids,
     p_client_request_id: clientRequestId,

@@ -19,7 +19,7 @@ describe("navConfig role visibility", () => {
     expect(labels).not.toContain("Employees");
     expect(labels).not.toContain("Activity Log");
     expect(labels).toContain("Dashboard");
-    expect(labels).toContain("POS Billing");
+    expect(labels).not.toContain("POS Billing");
     expect(labels).toContain("Products");
   });
 
