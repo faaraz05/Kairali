@@ -195,14 +195,14 @@ isOneToOne: true
                   ]
                 },"employees": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": number,"job_title": string | null,"name": string,"phone": string | null,"updated_at": string
+                    "active": boolean,"created_at": string,"id": number,"job_title": string | null,"name": string,"phone": string | null,"route_id": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"id"?: never,"job_title"?: string | null,"name": string,"phone"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"id"?: never,"job_title"?: string | null,"name": string,"phone"?: string | null,"route_id"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"id"?: never,"job_title"?: string | null,"name"?: string,"phone"?: string | null,"updated_at"?: string
+                    "active"?: boolean,"created_at"?: string,"id"?: never,"job_title"?: string | null,"name"?: string,"phone"?: string | null,"route_id"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -729,14 +729,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": number,"name": string,"price": number,"recyclable": boolean,"shelf_life_days": number,"updated_at": string
+                    "active": boolean,"cost_per_piece": number,"created_at": string,"id": number,"name": string,"price": number,"recyclable": boolean,"shelf_life_days": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"id"?: never,"name": string,"price": number,"recyclable"?: boolean,"shelf_life_days": number,"updated_at"?: string
+                    "active"?: boolean,"cost_per_piece"?: number,"created_at"?: string,"id"?: never,"name": string,"price": number,"recyclable"?: boolean,"shelf_life_days": number,"updated_at"?: string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"id"?: never,"name"?: string,"price"?: number,"recyclable"?: boolean,"shelf_life_days"?: number,"updated_at"?: string
+                    "active"?: boolean,"cost_per_piece"?: number,"created_at"?: string,"id"?: never,"name"?: string,"price"?: number,"recyclable"?: boolean,"shelf_life_days"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -855,14 +855,14 @@ isOneToOne: false
                   ]
                 },"recipe_items": {
                   Row: {
-                    "created_at": string,"id": number,"material_id": number,"qty_per_100_pieces": number,"recipe_id": number,"updated_at": string
+                    "created_at": string,"id": number,"material_id": number,"qty_per_500_pieces": number,"recipe_id": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"material_id": number,"qty_per_100_pieces": number,"recipe_id": number,"updated_at"?: string
+                    "created_at"?: string,"id"?: never,"material_id": number,"qty_per_500_pieces": number,"recipe_id": number,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"material_id"?: number,"qty_per_100_pieces"?: number,"recipe_id"?: number,"updated_at"?: string
+                    "created_at"?: string,"id"?: never,"material_id"?: number,"qty_per_500_pieces"?: number,"recipe_id"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1154,7 +1154,7 @@ isOneToOne: false
                   ]
                 },"v_product_cost": {
                   Row: {
-                    "cost_per_100_pieces": number | null,"cost_per_piece": number | null,"product_id": number,"product_name": string,"selling_price": number
+                    "cost_per_100_pieces": number | null,"cost_per_piece": number | null,"ideal_cost_per_piece": number,"product_id": number,"product_name": string,"selling_price": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1250,7 +1250,7 @@ isOneToOne: false
                            },
 "get_my_profile":
 { Args: Record<PropertyKey, never>; Returns: {
-              "active": boolean,"employee_id": number,"employee_name": string,"role": string,"user_id": string
+              "active": boolean,"employee_id": number,"employee_name": string,"role": string,"route_id": number | null,"user_id": string
             }[]
                            },
 "health_ping":
@@ -1310,6 +1310,9 @@ isOneToOne: false
                            },
 "set_opening_balance":
 { Args: { "p_amount": number,"p_customer_id": number,"p_reason": string }; Returns: undefined
+                           },
+"set_closing_stock":
+{ Args: { "p_client_request_id"?: string,"p_closing_qty": number,"p_material_id": number,"p_reason"?: string }; Returns: number
                            },
 "set_opening_stock":
 { Args: { "p_client_request_id"?: string,"p_material_id": number,"p_qty": number }; Returns: number

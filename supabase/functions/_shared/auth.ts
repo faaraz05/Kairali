@@ -16,6 +16,7 @@ export interface CreateUserServiceClient {
     name: string;
     job_title: string | null;
     phone: string | null;
+    route_id?: number | null;
   }): Promise<{ id: number }>;
   deleteEmployee(employeeId: number): Promise<void>;
   insertProfile(input: {
@@ -103,6 +104,7 @@ function buildDefaultAuthDependencies(): AuthDependencies<AdminUserServiceClient
           name: input.name,
           job_title: input.job_title,
           phone: input.phone,
+          route_id: input.route_id ?? null,
           active: true,
         })
         .select("id")

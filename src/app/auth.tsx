@@ -21,6 +21,7 @@ export interface UserProfile {
   employeeName: string;
   role: UserRole;
   active: boolean;
+  routeId?: number | null;
 }
 
 interface AuthContextValue {
@@ -74,6 +75,7 @@ async function fetchActiveProfile(): Promise<{
       employeeName: row.employee_name ?? "Staff Member",
       role: row.role,
       active: row.active,
+      routeId: row.route_id ?? null,
     },
     errorMessage: null,
   };

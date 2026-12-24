@@ -144,6 +144,7 @@ export const GrossMarginProductSchema = z.object({
   product_id: numericField,
   product_name: z.string(),
   selling_price: numericField,
+  ideal_cost_per_piece: numericField.default(0),
   cost_per_piece: numericField,
   margin_per_piece: numericField,
   margin_pct: numericField,

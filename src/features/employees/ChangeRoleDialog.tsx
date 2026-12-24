@@ -2,11 +2,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { FormDialog } from "../../components/FormDialog";
-import type { EmployeeWithProfile } from "./api";
+import type { EmployeeWithProfile, RouteRow } from "./api";
 import {
   SetRoleSchema,
   USER_ROLES,
   USER_ROLE_LABELS,
+  type SetRoleFormInput,
   type SetRoleFormValues,
 } from "./schemas";
 
@@ -16,6 +17,7 @@ interface ChangeRoleDialogProps {
   employee: EmployeeWithProfile | null;
   currentUserId?: string | null;
   activeOwnerCount: number;
+  routes?: RouteRow[];
   onSubmitValues: (values: SetRoleFormValues) => Promise<void>;
   submitting?: boolean;
 }
@@ -26,6 +28,7 @@ export function ChangeRoleDialog({
   employee,
   currentUserId,
   activeOwnerCount,
+  routes = [],
   onSubmitValues,
   submitting = false,
 }: ChangeRoleDialogProps) {
@@ -35,11 +38,12 @@ export function ChangeRoleDialog({
     reset,
     watch,
     formState: { errors },
-  } = useForm<SetRoleFormValues>({
+  } = useForm<SetRoleFormInput, unknown, SetRoleFormValues>({
     resolver: zodResolver(SetRoleSchema),
     defaultValues: {
       user_id: "",
       role: "sales",
+      route_id: "",
     },
   });
 
@@ -48,6 +52,7 @@ export function ChangeRoleDialog({
     reset({
       user_id: employee.user_id,
       role: employee.role ?? "sales",
+      route_id: employee.route_id ? String(employee.route_id) : "",
     });
   }, [open, employee, reset]);
 
@@ -131,6 +136,34 @@ export function ChangeRoleDialog({
             <p className="mt-1 text-xs text-red-600">{errors.role.message}</p>
           ) : null}
         </div>
+
+        {selectedRole === "sales" ? (
+          <div>
+            <label
+              htmlFor="change-role-route"
+              className="block text-sm font-medium text-stone-700"
+            >
+              Assigned Route
+            </label>
+            <select
+              id="change-role-route"
+              {...register("route_id")}
+              className="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+            >
+              <option value="">No route assigned</option>
+              {routes.map((route) => (
+                <option key={route.id} value={String(route.id)}>
+                  {route.name}
+                </option>
+              ))}
+            </select>
+            {errors.route_id ? (
+              <p className="mt-1 text-xs text-red-600">
+                {errors.route_id.message}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {isSelf ? (
           <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../components/Toast";
+import { deliveryKeys } from "../delivery/hooks";
 import * as api from "./api";
 import type {
   CancelOrderValues,
@@ -185,6 +186,10 @@ export function useCancelOrder(orderId: number) {
       });
       void queryClient.invalidateQueries({
         queryKey: orderKeys.value(orderId),
+      });
+      void queryClient.invalidateQueries({ queryKey: deliveryKeys.all });
+      void queryClient.invalidateQueries({
+        queryKey: deliveryKeys.assignableItems,
       });
       toast({ title: "Order cancelled", variant: "success" });
     },

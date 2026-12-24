@@ -18,6 +18,7 @@ const SAMPLE_PRODUCT: ProductRow = {
   id: 1,
   name: "Chapathi",
   price: 5,
+  cost_per_piece: 2.25,
   shelf_life_days: 2,
   recyclable: true,
   active: true,
@@ -26,7 +27,7 @@ const SAMPLE_PRODUCT: ProductRow = {
 };
 
 describe("ProductFormDialog", () => {
-  it("shows validation errors when submitting empty name, negative price, or invalid shelf life", async () => {
+  it("shows validation errors when submitting empty name, negative price, negative cost, or invalid shelf life", async () => {
     const onSubmitValues = vi.fn().mockResolvedValue(undefined);
 
     render(
@@ -40,6 +41,9 @@ describe("ProductFormDialog", () => {
     fireEvent.change(screen.getByLabelText("Price per Piece (INR) *"), {
       target: { value: "-5" },
     });
+    fireEvent.change(screen.getByLabelText("Cost per Piece (INR) *"), {
+      target: { value: "-1" },
+    });
     fireEvent.change(screen.getByLabelText("Shelf Life (Days) *"), {
       target: { value: "0" },
     });
@@ -48,6 +52,9 @@ describe("ProductFormDialog", () => {
     await waitFor(() => {
       expect(screen.getByText("Product name is required")).toBeTruthy();
       expect(screen.getByText("Price cannot be negative")).toBeTruthy();
+      expect(
+        screen.getByText("Cost per piece cannot be negative"),
+      ).toBeTruthy();
       expect(
         screen.getByText("Shelf life must be greater than 0"),
       ).toBeTruthy();
@@ -76,6 +83,9 @@ describe("ProductFormDialog", () => {
     fireEvent.change(screen.getByLabelText("Price per Piece (INR) *"), {
       target: { value: "7.5" },
     });
+    fireEvent.change(screen.getByLabelText("Cost per Piece (INR) *"), {
+      target: { value: "3.25" },
+    });
     fireEvent.change(screen.getByLabelText("Shelf Life (Days) *"), {
       target: { value: "3" },
     });
@@ -89,6 +99,7 @@ describe("ProductFormDialog", () => {
     expect(onSubmitValues.mock.calls[0][0]).toEqual({
       name: "Ghee Chapathi",
       price: 7.5,
+      cost_per_piece: 3.25,
       shelf_life_days: 3,
       recyclable: true,
       active: true,
@@ -115,11 +126,18 @@ describe("ProductFormDialog", () => {
         .value,
     ).toBe("5");
     expect(
+      (screen.getByLabelText("Cost per Piece (INR) *") as HTMLInputElement)
+        .value,
+    ).toBe("2.25");
+    expect(
       (screen.getByLabelText("Shelf Life (Days) *") as HTMLInputElement).value,
     ).toBe("2");
 
     fireEvent.change(screen.getByLabelText("Product Name *"), {
       target: { value: "Wheat Chapathi" },
+    });
+    fireEvent.change(screen.getByLabelText("Cost per Piece (INR) *"), {
+      target: { value: "2.5" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
 
@@ -130,6 +148,7 @@ describe("ProductFormDialog", () => {
     expect(onSubmitValues.mock.calls[0][0]).toEqual({
       name: "Wheat Chapathi",
       price: 5,
+      cost_per_piece: 2.5,
       shelf_life_days: 2,
       recyclable: true,
       active: true,

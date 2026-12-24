@@ -12,6 +12,7 @@ import { ResetPasswordDialog } from "./ResetPasswordDialog";
 import { countActiveOwners, type EmployeeWithProfile } from "./api";
 import {
   useCreateEmployee,
+  useEmployeeRoutes,
   useEmployees,
   useResetEmployeePassword,
   useSetEmployeeActive,
@@ -31,6 +32,7 @@ export function EmployeesPage() {
   const isOwner = profile?.role === "owner";
 
   const employeesQuery = useEmployees(isOwner);
+  const routesQuery = useEmployeeRoutes(isOwner);
   const createEmployee = useCreateEmployee();
   const setEmployeeRole = useSetEmployeeRole();
   const setEmployeeActive = useSetEmployeeActive();
@@ -79,7 +81,11 @@ export function EmployeesPage() {
 
   const handleRoleSubmit = async (values: SetRoleFormValues) => {
     try {
-      await setEmployeeRole.mutateAsync(values);
+      await setEmployeeRole.mutateAsync({
+        ...values,
+        employeeId: roleTarget?.employee_id,
+        previousRole: roleTarget?.role,
+      });
       setRoleTarget(null);
     } catch {
       // Error toast is handled by useSetEmployeeRole.
@@ -143,9 +149,16 @@ export function EmployeesPage() {
             return <span className="text-xs text-stone-400">No login</span>;
           }
           return (
-            <span className="inline-flex rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-medium text-stone-700">
-              {USER_ROLE_LABELS[role]}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex rounded-md border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs font-medium text-stone-700">
+                {USER_ROLE_LABELS[role]}
+              </span>
+              {role === "sales" && row.original.route_name ? (
+                <span className="inline-flex rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+                  {row.original.route_name}
+                </span>
+              ) : null}
+            </div>
           );
         },
       },
@@ -358,6 +371,7 @@ export function EmployeesPage() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onSubmitValues={handleCreateSubmit}
+        routes={routesQuery.data ?? []}
         submitting={createEmployee.isPending}
       />
 
@@ -367,6 +381,7 @@ export function EmployeesPage() {
         employee={roleTarget}
         currentUserId={profile?.userId}
         activeOwnerCount={activeOwnerCount}
+        routes={routesQuery.data ?? []}
         onSubmitValues={handleRoleSubmit}
         submitting={setEmployeeRole.isPending}
       />

@@ -59,6 +59,7 @@ const PRODUCTS: api.ProductRow[] = [
     id: 1,
     name: "Chapathi",
     price: 6,
+    cost_per_piece: 2.5,
     shelf_life_days: 2,
     recyclable: true,
     active: true,
@@ -69,6 +70,7 @@ const PRODUCTS: api.ProductRow[] = [
     id: 2,
     name: "Appam",
     price: 8,
+    cost_per_piece: 3.5,
     shelf_life_days: 1,
     recyclable: false,
     active: true,
@@ -90,7 +92,7 @@ const RECIPES: api.RecipeWithItems[] = [
         id: 101,
         recipe_id: 11,
         material_id: 10,
-        qty_per_100_pieces: 5, // 5 kg per 100 pcs
+        qty_per_500_pieces: 25, // 25 kg per 500 pcs (5 kg per 100 pcs)
         created_at: "2026-12-01T00:00:00Z",
         updated_at: "2026-12-01T00:00:00Z",
         raw_materials: { id: 10, name: "Wheat Flour", unit: "kg" },
@@ -99,7 +101,7 @@ const RECIPES: api.RecipeWithItems[] = [
         id: 102,
         recipe_id: 11,
         material_id: 11,
-        qty_per_100_pieces: 0.5, // 0.5 L per 100 pcs
+        qty_per_500_pieces: 2.5, // 2.5 L per 500 pcs (0.5 L per 100 pcs)
         created_at: "2026-12-01T00:00:00Z",
         updated_at: "2026-12-01T00:00:00Z",
         raw_materials: { id: 11, name: "Cooking Oil", unit: "L" },

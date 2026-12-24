@@ -1,6 +1,7 @@
 import type { Json, Tables } from "../../lib/database.types";
 import { supabase } from "../../lib/supabase";
 import type {
+  ClosingStockFormValues,
   OpeningStockFormValues,
   PurchaseFormValues,
   RawMaterialFormValues,
@@ -343,6 +344,21 @@ export async function setOpeningStock(
   const { data, error } = await supabase.rpc("set_opening_stock", {
     p_material_id: values.material_id,
     p_qty: Number(values.qty.toFixed(3)),
+    p_client_request_id: clientRequestId,
+  });
+
+  if (error) throw toStockError(error);
+  return data;
+}
+
+export async function setClosingStock(
+  values: ClosingStockFormValues,
+  clientRequestId: string,
+): Promise<number> {
+  const { data, error } = await supabase.rpc("set_closing_stock", {
+    p_material_id: values.material_id,
+    p_closing_qty: Number(values.closing_qty.toFixed(3)),
+    p_reason: values.reason || undefined,
     p_client_request_id: clientRequestId,
   });
 

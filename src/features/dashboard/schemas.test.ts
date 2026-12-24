@@ -143,6 +143,7 @@ describe("dashboard schemas & logic", () => {
           product_id: 1,
           product_name: "Chapathi",
           selling_price: 5,
+          ideal_cost_per_piece: 2.0,
           cost_per_piece: 2.5,
           margin_per_piece: 2.5,
           margin_pct: 50,

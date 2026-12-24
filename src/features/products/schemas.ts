@@ -10,6 +10,11 @@ export const ProductSchema = z.object({
     .number({ invalid_type_error: "Enter a valid price" })
     .finite("Enter a valid price")
     .min(0, "Price cannot be negative"),
+  cost_per_piece: z.coerce
+    .number({ invalid_type_error: "Enter a valid cost per piece" })
+    .finite("Enter a valid cost per piece")
+    .min(0, "Cost per piece cannot be negative")
+    .default(0),
   shelf_life_days: z.coerce
     .number({ invalid_type_error: "Enter a valid shelf life" })
     .finite("Enter a valid shelf life")
@@ -27,6 +32,11 @@ export const ChangePriceSchema = z.object({
     .number({ invalid_type_error: "Enter a valid price" })
     .finite("Enter a valid price")
     .min(0, "Price cannot be negative"),
+  cost_per_piece: z.coerce
+    .number({ invalid_type_error: "Enter a valid cost per piece" })
+    .finite("Enter a valid cost per piece")
+    .min(0, "Cost per piece cannot be negative")
+    .default(0),
 });
 
 export type ChangePriceFormInput = z.input<typeof ChangePriceSchema>;
@@ -37,10 +47,10 @@ export const RecipeItemSchema = z.object({
     .number({ invalid_type_error: "Select a raw material" })
     .int("Select a raw material")
     .positive("Select a raw material"),
-  qty_per_100_pieces: z.coerce
+  qty_per_500_pieces: z.coerce
     .number({ invalid_type_error: "Enter a valid quantity" })
     .finite("Enter a valid quantity")
-    .positive("Quantity per 100 pieces must be greater than 0"),
+    .positive("Quantity per 500 pieces must be greater than 0"),
 });
 
 export type RecipeItemFormInput = z.input<typeof RecipeItemSchema>;

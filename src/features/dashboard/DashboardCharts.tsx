@@ -176,9 +176,11 @@ export default function DashboardCharts({
                       formatTooltipCurrency(value),
                       name === "selling_price"
                         ? "Selling Price"
-                        : name === "cost_per_piece"
-                          ? "Recipe Cost / pc"
-                          : "Margin / pc",
+                        : name === "ideal_cost_per_piece"
+                          ? "Ideal Cost / pc"
+                          : name === "cost_per_piece"
+                            ? "Recipe Cost / pc"
+                            : "Margin / pc",
                     ]}
                     contentStyle={{
                       borderRadius: "0.5rem",
@@ -190,13 +192,20 @@ export default function DashboardCharts({
                     formatter={(value) =>
                       value === "selling_price"
                         ? "Selling Price"
-                        : "Recipe Cost / pc"
+                        : value === "ideal_cost_per_piece"
+                          ? "Ideal Cost / pc"
+                          : "Recipe Cost / pc"
                     }
                     wrapperStyle={{ fontSize: "0.75rem" }}
                   />
                   <Bar
                     dataKey="selling_price"
                     fill="#059669"
+                    radius={[4, 4, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="ideal_cost_per_piece"
+                    fill="#0284c7"
                     radius={[4, 4, 0, 0]}
                   />
                   <Bar
@@ -216,6 +225,9 @@ export default function DashboardCharts({
                     <th className="px-3 py-2 text-right font-semibold">
                       Price
                     </th>
+                    <th className="px-3 py-2 text-right font-semibold">
+                      Ideal Cost
+                    </th>
                     <th className="px-3 py-2 text-right font-semibold">Cost</th>
                     <th className="px-3 py-2 text-right font-semibold">
                       Margin
@@ -233,6 +245,9 @@ export default function DashboardCharts({
                       </td>
                       <td className="px-3 py-2 text-right text-stone-700">
                         {formatINR(item.selling_price)}
+                      </td>
+                      <td className="px-3 py-2 text-right text-stone-700">
+                        {formatINR(item.ideal_cost_per_piece)}
                       </td>
                       <td className="px-3 py-2 text-right text-stone-700">
                         {formatINR(item.cost_per_piece)}

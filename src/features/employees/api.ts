@@ -11,12 +11,15 @@ import type {
 export type EmployeeRow = Tables<"employees">;
 export type ProfileRow = Tables<"profiles">;
 export type ActivityLogRow = Tables<"activity_log">;
+export type RouteRow = Tables<"routes">;
 
 export interface EmployeeWithProfile {
   employee_id: number;
   name: string;
   job_title: string | null;
   phone: string | null;
+  route_id: number | null;
+  route_name: string | null;
   employee_active: boolean;
   profile_id: number | null;
   user_id: string | null;
@@ -43,6 +46,7 @@ export interface ActivityLogPageResult {
 
 interface RawEmployeeJoin extends EmployeeRow {
   profiles: ProfileRow | ProfileRow[] | null;
+  routes: { id: number; name: string } | { id: number; name: string }[] | null;
 }
 
 function isValidRole(value: string | undefined | null): value is UserRole {
@@ -124,7 +128,7 @@ export async function listEmployees(): Promise<EmployeeWithProfile[]> {
   const { data, error } = await supabase
     .from("employees")
     .select(
-      "id, name, job_title, phone, active, created_at, updated_at, profiles(id, user_id, employee_id, role, active, created_at, updated_at)",
+      "id, name, job_title, phone, route_id, active, created_at, updated_at, routes(id, name), profiles(id, user_id, employee_id, role, active, created_at, updated_at)",
     )
     .order("name", { ascending: true });
 
@@ -135,12 +139,17 @@ export async function listEmployees(): Promise<EmployeeWithProfile[]> {
     const linkedProfile = Array.isArray(emp.profiles)
       ? (emp.profiles[0] ?? null)
       : (emp.profiles ?? null);
+    const linkedRoute = Array.isArray(emp.routes)
+      ? (emp.routes[0] ?? null)
+      : (emp.routes ?? null);
 
     return {
       employee_id: emp.id,
       name: emp.name,
       job_title: emp.job_title,
       phone: emp.phone,
+      route_id: emp.route_id ?? null,
+      route_name: linkedRoute?.name ?? null,
       employee_active: emp.active,
       profile_id: linkedProfile?.id ?? null,
       user_id: linkedProfile?.user_id ?? null,
@@ -150,6 +159,29 @@ export async function listEmployees(): Promise<EmployeeWithProfile[]> {
       updated_at: emp.updated_at,
     };
   });
+}
+
+export async function listActiveRoutes(): Promise<RouteRow[]> {
+  const { data, error } = await supabase
+    .from("routes")
+    .select("*")
+    .eq("active", true)
+    .order("name", { ascending: true });
+
+  if (error) throw toDbError(error);
+  return data ?? [];
+}
+
+export async function updateEmployeeRoute(
+  employeeId: number,
+  routeId: number | null,
+): Promise<void> {
+  const { error } = await supabase
+    .from("employees")
+    .update({ route_id: routeId })
+    .eq("id", employeeId);
+
+  if (error) throw toDbError(error);
 }
 
 export async function createEmployeeWithLogin(
@@ -168,6 +200,7 @@ export async function createEmployeeWithLogin(
       email: values.email,
       password: values.password,
       role: values.role,
+      route_id: values.role === "sales" ? (values.route_id ?? null) : null,
     },
     headers: {
       Authorization: `Bearer ${accessToken}`,

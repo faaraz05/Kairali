@@ -10,6 +10,17 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
   sales: "Sales / Dispatch",
 };
 
+export const routeIdSchema = z
+  .union([z.number(), z.string(), z.null(), z.undefined()])
+  .transform((value) => {
+    if (value === null || value === undefined || value === "") return null;
+    const num = Number(value);
+    return Number.isInteger(num) && num > 0 ? num : NaN;
+  })
+  .refine((value) => value === null || Number.isInteger(value), {
+    message: "Select a valid route",
+  });
+
 export const CreateEmployeeSchema = z.object({
   full_name: z
     .string()
@@ -33,6 +44,7 @@ export const CreateEmployeeSchema = z.object({
   role: z.enum(USER_ROLES, {
     errorMap: () => ({ message: "Select a valid role" }),
   }),
+  route_id: routeIdSchema.optional().default(null),
 });
 
 export type CreateEmployeeFormInput = z.input<typeof CreateEmployeeSchema>;
@@ -43,9 +55,11 @@ export const SetRoleSchema = z.object({
   role: z.enum(USER_ROLES, {
     errorMap: () => ({ message: "Select a valid role" }),
   }),
+  route_id: routeIdSchema.optional().default(null),
 });
 
-export type SetRoleFormValues = z.infer<typeof SetRoleSchema>;
+export type SetRoleFormInput = z.input<typeof SetRoleSchema>;
+export type SetRoleFormValues = z.output<typeof SetRoleSchema>;
 
 export const ResetPasswordSchema = z.object({
   user_id: z.string().uuid("Invalid user ID"),

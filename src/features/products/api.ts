@@ -70,11 +70,13 @@ export async function createProduct(
   values: ProductFormValues,
 ): Promise<ProductRow> {
   const roundedPrice = round2(values.price);
+  const roundedCost = round2(values.cost_per_piece);
   const { data, error } = await supabase
     .from("products")
     .insert({
       name: values.name,
       price: roundedPrice,
+      cost_per_piece: roundedCost,
       shelf_life_days: values.shelf_life_days,
       recyclable: values.recyclable,
       active: values.active,
@@ -108,6 +110,7 @@ export async function updateProduct(
     .from("products")
     .update({
       name: values.name,
+      cost_per_piece: round2(values.cost_per_piece),
       shelf_life_days: values.shelf_life_days,
       recyclable: values.recyclable,
       active: values.active,
@@ -190,7 +193,7 @@ export async function getProductRecipe(
   const { data, error } = await supabase
     .from("recipes")
     .select(
-      "id, product_id, notes, active, created_at, updated_at, recipe_items(id, recipe_id, material_id, qty_per_100_pieces, created_at, updated_at)",
+      "id, product_id, notes, active, created_at, updated_at, recipe_items(id, recipe_id, material_id, qty_per_500_pieces, created_at, updated_at)",
     )
     .eq("product_id", productId)
     .maybeSingle();
@@ -263,7 +266,7 @@ export async function addRecipeItem(
     .insert({
       recipe_id: recipe.id,
       material_id: values.material_id,
-      qty_per_100_pieces: round3(values.qty_per_100_pieces),
+      qty_per_500_pieces: round3(values.qty_per_500_pieces),
     })
     .select()
     .single();
@@ -285,7 +288,7 @@ export async function updateRecipeItem(
     .from("recipe_items")
     .update({
       material_id: values.material_id,
-      qty_per_100_pieces: round3(values.qty_per_100_pieces),
+      qty_per_500_pieces: round3(values.qty_per_500_pieces),
     })
     .eq("id", itemId)
     .select()

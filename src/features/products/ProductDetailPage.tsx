@@ -140,6 +140,17 @@ export function ProductDetailPage() {
             </span>
           </p>
         </div>
+        {canSeeRecipes ? (
+          <div>
+            <p className="text-xs text-stone-500">Cost per Piece</p>
+            <p className="mt-0.5 text-lg font-bold text-stone-900">
+              {formatINR(product.cost_per_piece)}
+              <span className="ml-1 text-xs font-normal text-stone-500">
+                / piece
+              </span>
+            </p>
+          </div>
+        ) : null}
         <div>
           <p className="text-xs text-stone-500">Shelf Life</p>
           <p className="mt-0.5 text-sm font-semibold text-stone-900">

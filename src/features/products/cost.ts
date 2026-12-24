@@ -1,6 +1,6 @@
 export interface CostRecipeItemInput {
   material_id: number;
-  qty_per_100_pieces: number;
+  qty_per_500_pieces: number;
   material_name?: string;
   unit?: string;
 }
@@ -13,9 +13,9 @@ export interface RecipeItemCostLine {
   material_id: number;
   material_name?: string;
   unit?: string;
-  qty_per_100_pieces: number;
+  qty_per_500_pieces: number;
   rate: number | null;
-  cost_per_100_pieces: number | null;
+  cost_per_500_pieces: number | null;
   missing_rate: boolean;
 }
 
@@ -24,17 +24,17 @@ export interface RecipeCostSummary {
   has_items: boolean;
   is_complete: boolean;
   missing_rate_material_ids: number[];
-  known_cost_per_100_pieces: number;
-  total_cost_per_100_pieces: number | null;
+  known_cost_per_500_pieces: number;
+  total_cost_per_500_pieces: number | null;
   cost_per_piece: number | null;
 }
 
 export interface EstimatedMarginSummary {
   product_price_per_piece: number;
-  revenue_per_100_pieces: number;
-  total_cost_per_100_pieces: number | null;
-  known_cost_per_100_pieces: number;
-  estimated_margin_per_100_pieces: number | null;
+  revenue_per_500_pieces: number;
+  total_cost_per_500_pieces: number | null;
+  known_cost_per_500_pieces: number;
+  estimated_margin_per_500_pieces: number | null;
   estimated_margin_per_piece: number | null;
   estimated_margin_pct: number | null;
   is_complete: boolean;
@@ -59,7 +59,7 @@ function lookupRate(rateMap: LatestRateMap, materialId: number): number | null {
 }
 
 /**
- * Computes estimated recipe cost per 100 pieces from recipe items and a latest_rate map.
+ * Computes estimated recipe cost per 500 pieces from recipe items and a latest_rate map.
  * Missing rates are tracked explicitly so incomplete recipes never report misleading full costs.
  */
 export function calculateRecipeCost(
@@ -70,8 +70,8 @@ export function calculateRecipeCost(
   let knownSum = 0;
 
   const lines: RecipeItemCostLine[] = items.map((item) => {
-    const qty = Number.isFinite(item.qty_per_100_pieces)
-      ? Math.max(0, item.qty_per_100_pieces)
+    const qty = Number.isFinite(item.qty_per_500_pieces)
+      ? Math.max(0, item.qty_per_500_pieces)
       : 0;
     const rate = lookupRate(rateMap, item.material_id);
 
@@ -81,9 +81,9 @@ export function calculateRecipeCost(
         material_id: item.material_id,
         material_name: item.material_name,
         unit: item.unit,
-        qty_per_100_pieces: qty,
+        qty_per_500_pieces: qty,
         rate: null,
-        cost_per_100_pieces: null,
+        cost_per_500_pieces: null,
         missing_rate: true,
       };
     }
@@ -95,9 +95,9 @@ export function calculateRecipeCost(
       material_id: item.material_id,
       material_name: item.material_name,
       unit: item.unit,
-      qty_per_100_pieces: qty,
+      qty_per_500_pieces: qty,
       rate: round2(rate),
-      cost_per_100_pieces: lineCost,
+      cost_per_500_pieces: lineCost,
       missing_rate: false,
     };
   });
@@ -106,21 +106,21 @@ export function calculateRecipeCost(
   const isComplete = hasItems && missingRateIds.length === 0;
   const knownCost = round2(knownSum);
   const totalCost = isComplete ? knownCost : null;
-  const costPerPiece = totalCost !== null ? round4(totalCost / 100) : null;
+  const costPerPiece = totalCost !== null ? round4(totalCost / 500) : null;
 
   return {
     lines,
     has_items: hasItems,
     is_complete: isComplete,
     missing_rate_material_ids: missingRateIds,
-    known_cost_per_100_pieces: knownCost,
-    total_cost_per_100_pieces: totalCost,
+    known_cost_per_500_pieces: knownCost,
+    total_cost_per_500_pieces: totalCost,
     cost_per_piece: costPerPiece,
   };
 }
 
 /**
- * Computes estimated gross margin vs current product selling price (per piece and per 100 pieces).
+ * Computes estimated gross margin vs current product selling price (per piece and per 500 pieces).
  */
 export function calculateEstimatedMargin(
   productPricePerPiece: number,
@@ -130,18 +130,18 @@ export function calculateEstimatedMargin(
     Number.isFinite(productPricePerPiece) && productPricePerPiece >= 0
       ? round2(productPricePerPiece)
       : 0;
-  const revenuePer100 = round2(safePrice * 100);
+  const revenuePer500 = round2(safePrice * 500);
 
   if (
     !costSummary.is_complete ||
-    costSummary.total_cost_per_100_pieces === null
+    costSummary.total_cost_per_500_pieces === null
   ) {
     return {
       product_price_per_piece: safePrice,
-      revenue_per_100_pieces: revenuePer100,
-      total_cost_per_100_pieces: null,
-      known_cost_per_100_pieces: costSummary.known_cost_per_100_pieces,
-      estimated_margin_per_100_pieces: null,
+      revenue_per_500_pieces: revenuePer500,
+      total_cost_per_500_pieces: null,
+      known_cost_per_500_pieces: costSummary.known_cost_per_500_pieces,
+      estimated_margin_per_500_pieces: null,
       estimated_margin_per_piece: null,
       estimated_margin_pct: null,
       is_complete: false,
@@ -149,21 +149,21 @@ export function calculateEstimatedMargin(
     };
   }
 
-  const marginPer100 = round2(
-    revenuePer100 - costSummary.total_cost_per_100_pieces,
+  const marginPer500 = round2(
+    revenuePer500 - costSummary.total_cost_per_500_pieces,
   );
   const marginPerPiece = round4(
-    safePrice - costSummary.total_cost_per_100_pieces / 100,
+    safePrice - costSummary.total_cost_per_500_pieces / 500,
   );
   const marginPct =
-    revenuePer100 > 0 ? round2((marginPer100 / revenuePer100) * 100) : null;
+    revenuePer500 > 0 ? round2((marginPer500 / revenuePer500) * 100) : null;
 
   return {
     product_price_per_piece: safePrice,
-    revenue_per_100_pieces: revenuePer100,
-    total_cost_per_100_pieces: costSummary.total_cost_per_100_pieces,
-    known_cost_per_100_pieces: costSummary.known_cost_per_100_pieces,
-    estimated_margin_per_100_pieces: marginPer100,
+    revenue_per_500_pieces: revenuePer500,
+    total_cost_per_500_pieces: costSummary.total_cost_per_500_pieces,
+    known_cost_per_500_pieces: costSummary.known_cost_per_500_pieces,
+    estimated_margin_per_500_pieces: marginPer500,
     estimated_margin_per_piece: marginPerPiece,
     estimated_margin_pct: marginPct,
     is_complete: true,

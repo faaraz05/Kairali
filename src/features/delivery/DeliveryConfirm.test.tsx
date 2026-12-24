@@ -446,4 +446,152 @@ describe("DeliveryPage role isolation and stop cards", () => {
       reason: "Damaged",
     });
   });
+
+  it("hides empty deliveries and cancelled order items from DeliveryPage", async () => {
+    mocks.useAuth.mockReturnValue({
+      profile: {
+        userId: "owner-uuid",
+        employeeId: 1,
+        employeeName: "Owner",
+        role: "owner",
+        active: true,
+      },
+    });
+    mocks.listRoutes.mockResolvedValue([]);
+    mocks.listDrivers.mockResolvedValue([]);
+    mocks.listAssignable.mockResolvedValue([]);
+
+    const deliveries: DeliveryWithItems[] = [
+      {
+        id: 101,
+        driver_id: "owner-uuid",
+        route_id: 1,
+        route_name: "Central Route",
+        delivered_on: todayIST(),
+        status: "Pending",
+        client_request_id: null,
+        created_at: "2026-12-06T06:00:00Z",
+        updated_at: "2026-12-06T06:00:00Z",
+        items: [],
+      },
+      {
+        id: 102,
+        driver_id: "owner-uuid",
+        route_id: 1,
+        route_name: "Central Route",
+        delivered_on: todayIST(),
+        status: "Pending",
+        client_request_id: null,
+        created_at: "2026-12-06T06:00:00Z",
+        updated_at: "2026-12-06T06:00:00Z",
+        items: [
+          {
+            ...SAMPLE_ITEMS[0],
+            delivery_id: 102,
+            order_status: "Cancelled",
+          },
+        ],
+      },
+      {
+        id: 103,
+        driver_id: "owner-uuid",
+        route_id: 1,
+        route_name: "Central Route",
+        delivered_on: todayIST(),
+        status: "Pending",
+        client_request_id: null,
+        created_at: "2026-12-06T06:00:00Z",
+        updated_at: "2026-12-06T06:00:00Z",
+        items: [
+          {
+            ...SAMPLE_ITEMS[1],
+            delivery_id: 103,
+            order_status: "Pending",
+          },
+        ],
+      },
+    ];
+    mocks.listDeliveries.mockResolvedValue(deliveries);
+
+    renderDeliveryPage();
+
+    await waitFor(() => {
+      expect(screen.getByText("Delivery #103")).toBeTruthy();
+    });
+    expect(screen.queryByText("Delivery #101")).toBeNull();
+    expect(screen.queryByText("Delivery #102")).toBeNull();
+  });
+
+  it("auto-applies assigned route filter when logged-in sales user has routeId", async () => {
+    mocks.useAuth.mockReturnValue({
+      profile: {
+        userId: "sales-uuid",
+        employeeId: 2,
+        employeeName: "Raju",
+        role: "sales",
+        active: true,
+        routeId: 2,
+      },
+    });
+    mocks.listRoutes.mockResolvedValue([
+      {
+        id: 1,
+        name: "Central Route",
+        active: true,
+        created_at: "",
+        updated_at: "",
+      },
+      {
+        id: 2,
+        name: "North Route",
+        active: true,
+        created_at: "",
+        updated_at: "",
+      },
+    ]);
+    mocks.listDrivers.mockResolvedValue([]);
+    mocks.listAssignable.mockResolvedValue([]);
+
+    const deliveries: DeliveryWithItems[] = [
+      {
+        id: 201,
+        driver_id: "sales-uuid",
+        route_id: 1,
+        route_name: "Central Route",
+        delivered_on: todayIST(),
+        status: "Pending",
+        client_request_id: null,
+        created_at: "2026-12-06T06:00:00Z",
+        updated_at: "2026-12-06T06:00:00Z",
+        items: [{ ...SAMPLE_ITEMS[0], delivery_id: 201 }],
+      },
+      {
+        id: 202,
+        driver_id: "sales-uuid",
+        route_id: 2,
+        route_name: "North Route",
+        delivered_on: todayIST(),
+        status: "Pending",
+        client_request_id: null,
+        created_at: "2026-12-06T06:00:00Z",
+        updated_at: "2026-12-06T06:00:00Z",
+        items: [
+          {
+            ...SAMPLE_ITEMS[1],
+            delivery_id: 202,
+            order_route_id: 2,
+            order_route_name: "North Route",
+          },
+        ],
+      },
+    ];
+    mocks.listDeliveries.mockResolvedValue(deliveries);
+
+    renderDeliveryPage();
+
+    await waitFor(() => {
+      expect(screen.getByText("Delivery #202")).toBeTruthy();
+    });
+    expect(screen.queryByText("Delivery #201")).toBeNull();
+  });
 });

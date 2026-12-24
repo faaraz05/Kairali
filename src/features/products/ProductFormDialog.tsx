@@ -34,6 +34,7 @@ export function ProductFormDialog({
     defaultValues: {
       name: "",
       price: 0,
+      cost_per_piece: 0,
       shelf_life_days: 1,
       recyclable: false,
       active: true,
@@ -46,6 +47,7 @@ export function ProductFormDialog({
       reset({
         name: product.name,
         price: product.price,
+        cost_per_piece: product.cost_per_piece,
         shelf_life_days: product.shelf_life_days,
         recyclable: product.recyclable,
         active: product.active,
@@ -54,6 +56,7 @@ export function ProductFormDialog({
       reset({
         name: "",
         price: 0,
+        cost_per_piece: 0,
         shelf_life_days: 1,
         recyclable: false,
         active: true,
@@ -140,25 +143,47 @@ export function ProductFormDialog({
 
           <div>
             <label
-              htmlFor="product-shelf-life"
+              htmlFor="product-cost-per-piece"
               className="block text-sm font-medium text-stone-700"
             >
-              Shelf Life (Days) *
+              Cost per Piece (INR) *
             </label>
             <input
-              id="product-shelf-life"
+              id="product-cost-per-piece"
               type="number"
-              step="1"
-              min="1"
-              {...register("shelf_life_days")}
+              step="0.01"
+              min="0"
+              {...register("cost_per_piece")}
               className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
             />
-            {errors.shelf_life_days ? (
+            {errors.cost_per_piece ? (
               <p className="mt-1 text-xs text-red-600">
-                {errors.shelf_life_days.message}
+                {errors.cost_per_piece.message}
               </p>
             ) : null}
           </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="product-shelf-life"
+            className="block text-sm font-medium text-stone-700"
+          >
+            Shelf Life (Days) *
+          </label>
+          <input
+            id="product-shelf-life"
+            type="number"
+            step="1"
+            min="1"
+            {...register("shelf_life_days")}
+            className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+          />
+          {errors.shelf_life_days ? (
+            <p className="mt-1 text-xs text-red-600">
+              {errors.shelf_life_days.message}
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-2.5 pt-1">

@@ -3,6 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { FormDialog } from "../../components/FormDialog";
+import type { RouteRow } from "./api";
 import {
   CreateEmployeeSchema,
   USER_ROLES,
@@ -15,6 +16,7 @@ interface CreateEmployeeDialogProps {
   open: boolean;
   onClose: () => void;
   onSubmitValues: (values: CreateEmployeeFormValues) => Promise<void>;
+  routes?: RouteRow[];
   submitting?: boolean;
 }
 
@@ -25,12 +27,14 @@ const EMPTY_VALUES: CreateEmployeeFormInput = {
   email: "",
   password: "",
   role: "sales",
+  route_id: "",
 };
 
 export function CreateEmployeeDialog({
   open,
   onClose,
   onSubmitValues,
+  routes = [],
   submitting = false,
 }: CreateEmployeeDialogProps) {
   const [showPassword, setShowPassword] = useState(false);
@@ -40,11 +44,14 @@ export function CreateEmployeeDialog({
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<CreateEmployeeFormInput, unknown, CreateEmployeeFormValues>({
     resolver: zodResolver(CreateEmployeeSchema),
     defaultValues: EMPTY_VALUES,
   });
+
+  const selectedRole = watch("role");
 
   useEffect(() => {
     reset(EMPTY_VALUES);
@@ -243,6 +250,34 @@ export function CreateEmployeeDialog({
               <p className="mt-1 text-xs text-red-600">{errors.role.message}</p>
             ) : null}
           </div>
+
+          {selectedRole === "sales" ? (
+            <div className="sm:col-span-2">
+              <label
+                htmlFor="employee-route"
+                className="block text-sm font-medium text-stone-700"
+              >
+                Assigned Route
+              </label>
+              <select
+                id="employee-route"
+                {...register("route_id")}
+                className="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
+              >
+                <option value="">No route assigned</option>
+                {routes.map((route) => (
+                  <option key={route.id} value={String(route.id)}>
+                    {route.name}
+                  </option>
+                ))}
+              </select>
+              {errors.route_id ? (
+                <p className="mt-1 text-xs text-red-600">
+                  {errors.route_id.message}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </form>
     </FormDialog>

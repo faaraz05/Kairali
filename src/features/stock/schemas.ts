@@ -134,6 +134,25 @@ export const OpeningStockSchema = z.object({
 export type OpeningStockFormInput = z.input<typeof OpeningStockSchema>;
 export type OpeningStockFormValues = z.output<typeof OpeningStockSchema>;
 
+export const ClosingStockSchema = z.object({
+  material_id: z.coerce
+    .number({ invalid_type_error: "Select a material" })
+    .int("Select a material")
+    .positive("Select a material"),
+  closing_qty: z.coerce
+    .number({ invalid_type_error: "Enter a valid quantity" })
+    .finite("Enter a valid quantity")
+    .min(0, "Closing stock cannot be negative"),
+  reason: z
+    .string()
+    .trim()
+    .max(300, "Reason is too long")
+    .default(""),
+});
+
+export type ClosingStockFormInput = z.input<typeof ClosingStockSchema>;
+export type ClosingStockFormValues = z.output<typeof ClosingStockSchema>;
+
 export function createIdempotencyKey(): string {
   if (typeof globalThis.crypto?.randomUUID === "function") {
     return globalThis.crypto.randomUUID();

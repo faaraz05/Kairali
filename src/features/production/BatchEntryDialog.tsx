@@ -153,7 +153,7 @@ export function BatchEntryDialog({
     if (!activeRecipe) return [];
     return activeRecipe.recipe_items.map((item) => {
       const plannedQty = computePlannedMaterialQty(
-        item.qty_per_100_pieces,
+        item.qty_per_500_pieces,
         validQtyProduced,
       );
       const hasOverrideInput = Object.prototype.hasOwnProperty.call(
@@ -180,7 +180,7 @@ export function BatchEntryDialog({
           stockRow?.name ??
           `Material #${item.material_id}`,
         unit: item.raw_materials?.unit ?? stockRow?.unit ?? "",
-        qtyPer100Pieces: item.qty_per_100_pieces,
+        qtyPer500Pieces: item.qty_per_500_pieces,
         plannedQty,
         rawInput,
         qtyUsed,

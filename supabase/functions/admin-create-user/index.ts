@@ -10,6 +10,7 @@ const CreateUserSchema = z.object({
   job_title: z.string().trim().optional().nullable(),
   phone: z.string().trim().optional().nullable(),
   role: z.enum(["owner", "accountant", "sales"]),
+  route_id: z.number().int().positive().nullable().optional(),
 });
 
 export async function handleAdminCreateUser(
@@ -51,7 +52,8 @@ export async function handleAdminCreateUser(
       );
     }
 
-    const { email, password, full_name, job_title, phone, role } = parsed.data;
+    const { email, password, full_name, job_title, phone, role, route_id } =
+      parsed.data;
 
     const { id: createdUserId } = await serviceClient.createAuthUser(
       email,
@@ -64,6 +66,7 @@ export async function handleAdminCreateUser(
         name: full_name,
         job_title: job_title ?? null,
         phone: phone ?? null,
+        route_id: role === "sales" ? (route_id ?? null) : null,
       });
       createdEmployeeId = employee.id;
 

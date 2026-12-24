@@ -197,7 +197,7 @@ export async function listActiveRecipes(): Promise<RecipeWithItems[]> {
   const { data, error } = await supabase
     .from("recipes")
     .select(
-      "id, product_id, notes, active, created_at, updated_at, recipe_items(id, recipe_id, material_id, qty_per_100_pieces, created_at, updated_at, raw_materials(id, name, unit))",
+      "id, product_id, notes, active, created_at, updated_at, recipe_items(id, recipe_id, material_id, qty_per_500_pieces, created_at, updated_at, raw_materials(id, name, unit))",
     )
     .eq("active", true)
     .order("product_id", { ascending: true });

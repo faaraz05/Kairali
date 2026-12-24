@@ -35,11 +35,12 @@ describe("CreateEmployeeSchema", () => {
         email: "anitha@kairalifoods.com",
         password: "StrongPassword123",
         role: "accountant",
+        route_id: null,
       });
     }
   });
 
-  it("accepts optional or null job_title and phone", () => {
+  it("accepts optional or null job_title, phone, and route_id", () => {
     const parsed = CreateEmployeeSchema.safeParse({
       full_name: "Raju",
       job_title: null,
@@ -47,12 +48,14 @@ describe("CreateEmployeeSchema", () => {
       email: "raju@kairalifoods.com",
       password: "ValidPass10!",
       role: "sales",
+      route_id: "3",
     });
 
     expect(parsed.success).toBe(true);
     if (parsed.success) {
       expect(parsed.data.job_title).toBe("");
       expect(parsed.data.phone).toBe("");
+      expect(parsed.data.route_id).toBe(3);
     }
   });
 

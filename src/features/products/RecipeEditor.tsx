@@ -85,7 +85,7 @@ export function RecipeEditor({
     resolver: zodResolver(RecipeItemSchema),
     defaultValues: {
       material_id: 0,
-      qty_per_100_pieces: 1,
+      qty_per_500_pieces: 1,
     },
   });
 
@@ -122,7 +122,7 @@ export function RecipeEditor({
       const mat = materialMap.get(item.material_id);
       return {
         material_id: item.material_id,
-        qty_per_100_pieces: item.qty_per_100_pieces,
+        qty_per_500_pieces: item.qty_per_500_pieces,
         material_name: mat?.name ?? `Material #${item.material_id}`,
         unit: mat?.unit ?? "",
       };
@@ -173,7 +173,7 @@ export function RecipeEditor({
     );
     reset({
       material_id: firstAvailable?.id ?? 0,
-      qty_per_100_pieces: 1,
+      qty_per_500_pieces: 1,
     });
     setItemDialogOpen(true);
   };
@@ -182,7 +182,7 @@ export function RecipeEditor({
     setEditingItem(item);
     reset({
       material_id: item.material_id,
-      qty_per_100_pieces: item.qty_per_100_pieces,
+      qty_per_500_pieces: item.qty_per_500_pieces,
     });
     setItemDialogOpen(true);
   };
@@ -209,7 +209,7 @@ export function RecipeEditor({
             Recipe (Bill of Materials) — {productName}
           </h3>
           <p className="text-xs text-stone-500">
-            Quantities per 100 pieces. Cost uses latest raw material purchase
+            Quantities per 500 pieces. Cost uses latest raw material purchase
             rates.
           </p>
         </div>
@@ -227,7 +227,7 @@ export function RecipeEditor({
       {/* Cost & Margin Summary Cards */}
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-stone-200 bg-stone-50 p-3">
-          <p className="text-xs text-stone-500">Est. Recipe Cost / 100 pcs</p>
+          <p className="text-xs text-stone-500">Est. Recipe Cost / 500 pcs</p>
           {!costSummary.has_items ? (
             <p className="mt-1 text-sm font-medium text-stone-500">
               No recipe items yet
@@ -236,10 +236,10 @@ export function RecipeEditor({
             <p className="mt-1 text-sm font-medium text-stone-500">
               Calculating rates...
             </p>
-          ) : costSummary.total_cost_per_100_pieces !== null ? (
+          ) : costSummary.total_cost_per_500_pieces !== null ? (
             <>
               <p className="mt-1 text-lg font-bold text-stone-900">
-                {formatINR(costSummary.total_cost_per_100_pieces)}
+                {formatINR(costSummary.total_cost_per_500_pieces)}
               </p>
               <p className="text-xs text-stone-500">
                 {formatINR(costSummary.cost_per_piece)} per piece
@@ -251,16 +251,16 @@ export function RecipeEditor({
                 Incomplete (missing rate)
               </p>
               <p className="text-xs text-stone-600">
-                Known partial: {formatINR(costSummary.known_cost_per_100_pieces)}
+                Known partial: {formatINR(costSummary.known_cost_per_500_pieces)}
               </p>
             </>
           )}
         </div>
 
         <div className="rounded-lg border border-stone-200 bg-stone-50 p-3">
-          <p className="text-xs text-stone-500">Selling Value / 100 pcs</p>
+          <p className="text-xs text-stone-500">Selling Value / 500 pcs</p>
           <p className="mt-1 text-lg font-bold text-stone-900">
-            {formatINR(marginSummary.revenue_per_100_pieces)}
+            {formatINR(marginSummary.revenue_per_500_pieces)}
           </p>
           <p className="text-xs text-stone-500">
             {formatINR(productPrice)} per piece
@@ -268,18 +268,18 @@ export function RecipeEditor({
         </div>
 
         <div className="rounded-lg border border-stone-200 bg-stone-50 p-3">
-          <p className="text-xs text-stone-500">Est. Gross Margin / 100 pcs</p>
-          {marginSummary.estimated_margin_per_100_pieces !== null ? (
+          <p className="text-xs text-stone-500">Est. Gross Margin / 500 pcs</p>
+          {marginSummary.estimated_margin_per_500_pieces !== null ? (
             <>
               <p
                 className={cn(
                   "mt-1 text-lg font-bold",
-                  marginSummary.estimated_margin_per_100_pieces >= 0
+                  marginSummary.estimated_margin_per_500_pieces >= 0
                     ? "text-emerald-700"
                     : "text-red-700",
                 )}
               >
-                {formatINR(marginSummary.estimated_margin_per_100_pieces)}
+                {formatINR(marginSummary.estimated_margin_per_500_pieces)}
               </p>
               <p className="text-xs text-stone-600">
                 {formatINR(marginSummary.estimated_margin_per_piece)} / pc
@@ -340,9 +340,9 @@ export function RecipeEditor({
               <tr>
                 <th className="px-4 py-2.5">Raw Material</th>
                 <th className="px-4 py-2.5">Unit</th>
-                <th className="px-4 py-2.5">Qty / 100 pcs</th>
+                <th className="px-4 py-2.5">Qty / 500 pcs</th>
                 <th className="px-4 py-2.5">Latest Rate</th>
-                <th className="px-4 py-2.5">Est. Cost / 100 pcs</th>
+                <th className="px-4 py-2.5">Est. Cost / 500 pcs</th>
                 <th className="px-4 py-2.5">Actions</th>
               </tr>
             </thead>
@@ -366,7 +366,7 @@ export function RecipeEditor({
                       {mat?.unit ?? "—"}
                     </td>
                     <td className="px-4 py-2.5 font-medium text-stone-900">
-                      {Number(item.qty_per_100_pieces)}
+                      {Number(item.qty_per_500_pieces)}
                     </td>
                     <td className="px-4 py-2.5 text-stone-700">
                       {ratesQuery.isLoading ? (
@@ -383,8 +383,8 @@ export function RecipeEditor({
                       )}
                     </td>
                     <td className="px-4 py-2.5 font-semibold text-stone-900">
-                      {costLine && costLine.cost_per_100_pieces !== null
-                        ? formatINR(costLine.cost_per_100_pieces)
+                      {costLine && costLine.cost_per_500_pieces !== null
+                        ? formatINR(costLine.cost_per_500_pieces)
                         : "—"}
                     </td>
                     <td className="px-4 py-2.5">
@@ -458,7 +458,7 @@ export function RecipeEditor({
           setEditingItem(null);
         }}
         title={editingItem ? "Edit Ingredient" : "Add Ingredient"}
-        description="Specify raw material quantity required per 100 pieces."
+        description="Specify raw material quantity required per 500 pieces."
         footer={
           <>
             <button
@@ -526,7 +526,7 @@ export function RecipeEditor({
               htmlFor="recipe-qty"
               className="block text-sm font-medium text-stone-700"
             >
-              Quantity per 100 pieces
+              Quantity per 500 pieces
               {selectedMaterial ? ` (${selectedMaterial.unit})` : ""} *
             </label>
             <input
@@ -534,12 +534,12 @@ export function RecipeEditor({
               type="number"
               step="0.001"
               min="0.001"
-              {...register("qty_per_100_pieces")}
+              {...register("qty_per_500_pieces")}
               className="mt-1 w-full rounded-md border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 focus:outline-none"
             />
-            {errors.qty_per_100_pieces ? (
+            {errors.qty_per_500_pieces ? (
               <p className="mt-1 text-xs text-red-600">
-                {errors.qty_per_100_pieces.message}
+                {errors.qty_per_500_pieces.message}
               </p>
             ) : null}
           </div>

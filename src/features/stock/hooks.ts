@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "../../components/Toast";
 import * as api from "./api";
 import type {
+  ClosingStockFormValues,
   OpeningStockFormValues,
   PurchaseFormValues,
   RawMaterialFormValues,
@@ -272,6 +273,39 @@ export function useSetOpeningStock() {
     onError: (err: Error) => {
       toast({
         title: "Could not set opening stock",
+        description: err.message,
+        variant: "error",
+      });
+    },
+  });
+}
+
+export function useSetClosingStock() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: ({
+      values,
+      clientRequestId,
+    }: {
+      values: ClosingStockFormValues;
+      clientRequestId: string;
+    }) => api.setClosingStock(values, clientRequestId),
+    onSuccess: (movementId) => {
+      void queryClient.invalidateQueries({ queryKey: stockKeys.materialsStock });
+      void queryClient.invalidateQueries({ queryKey: stockKeys.movementsAll });
+      toast({
+        title:
+          movementId === 0
+            ? "Closing stock matches system stock"
+            : "Closing stock recorded",
+        variant: "success",
+      });
+    },
+    onError: (err: Error) => {
+      toast({
+        title: "Could not record closing stock",
         description: err.message,
         variant: "error",
       });

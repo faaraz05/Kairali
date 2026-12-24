@@ -10,7 +10,7 @@ import {
   Search,
   Truck,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../app/auth";
 import { ErrorState } from "../../components/ErrorState";
 import { FilterButton, FilterDialog } from "../../components/FilterDialog";
@@ -51,6 +51,11 @@ export function DeliveryPage() {
     "all",
   );
   const [driverFilter, setDriverFilter] = useState<string>("all");
+  const [routeFilter, setRouteFilter] = useState<string>(() =>
+    profile?.role === "sales" && profile.routeId
+      ? String(profile.routeId)
+      : "all",
+  );
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   const [filterOpen, setFilterOpen] = useState(false);
@@ -58,6 +63,19 @@ export function DeliveryPage() {
   const [draftShowAllDates, setDraftShowAllDates] = useState<boolean>(false);
   const [draftStatus, setDraftStatus] = useState<"all" | DeliveryStatus>("all");
   const [draftDriver, setDraftDriver] = useState<string>("all");
+  const [draftRoute, setDraftRoute] = useState<string>("all");
+
+  const routeFilterInitializedRef = useRef(
+    Boolean(profile?.role === "sales" && profile.routeId),
+  );
+
+  useEffect(() => {
+    if (routeFilterInitializedRef.current) return;
+    if (profile?.role === "sales" && profile.routeId) {
+      routeFilterInitializedRef.current = true;
+      setRouteFilter(String(profile.routeId));
+    }
+  }, [profile]);
 
   const [createOpen, setCreateOpen] = useState<boolean>(false);
   const [expandedStopKey, setExpandedStopKey] = useState<string | null>(null);
@@ -65,6 +83,7 @@ export function DeliveryPage() {
   const activeFilterCount =
     (showAllDates || selectedDate !== todayIST() ? 1 : 0) +
     (statusFilter !== "all" ? 1 : 0) +
+    (routeFilter !== "all" ? 1 : 0) +
     (!isSales && driverFilter !== "all" ? 1 : 0);
 
   const openFilters = () => {
@@ -72,6 +91,7 @@ export function DeliveryPage() {
     setDraftShowAllDates(showAllDates);
     setDraftStatus(statusFilter);
     setDraftDriver(driverFilter);
+    setDraftRoute(routeFilter);
     setFilterOpen(true);
   };
 
@@ -80,6 +100,7 @@ export function DeliveryPage() {
     setShowAllDates(draftShowAllDates);
     setStatusFilter(draftStatus);
     setDriverFilter(draftDriver);
+    setRouteFilter(draftRoute);
     setFilterOpen(false);
   };
 
@@ -89,10 +110,12 @@ export function DeliveryPage() {
     setDraftShowAllDates(false);
     setDraftStatus("all");
     setDraftDriver("all");
+    setDraftRoute("all");
     setSelectedDate(today);
     setShowAllDates(false);
     setStatusFilter("all");
     setDriverFilter("all");
+    setRouteFilter("all");
     setFilterOpen(false);
   };
 
@@ -116,8 +139,18 @@ export function DeliveryPage() {
   const visibleDeliveries = useMemo<DeliveryWithItems[]>(() => {
     const raw = deliveriesQuery.data ?? [];
     const q = searchQuery.trim().toLowerCase();
-    return raw.filter((delivery) => {
-      // Defensive client-side enforcement: Sales sees own deliveries (plus unassigned created by them)
+    return raw
+      .map((delivery) => ({
+        ...delivery,
+        items: delivery.items.filter(
+          (item) => item.order_status !== "Cancelled",
+        ),
+      }))
+      .filter((delivery) => {
+        if (delivery.items.length === 0) {
+          return false;
+        }
+        // Defensive client-side enforcement: Sales sees own deliveries (plus unassigned created by them)
       if (
         isSales &&
         profile?.userId &&
@@ -137,6 +170,15 @@ export function DeliveryPage() {
           : delivery.driver_id !== driverFilter)
       ) {
         return false;
+      }
+      if (routeFilter !== "all") {
+        const targetRouteId = Number(routeFilter);
+        const matchesRoute =
+          delivery.route_id === targetRouteId ||
+          delivery.items.some((i) => i.order_route_id === targetRouteId);
+        if (!matchesRoute) {
+          return false;
+        }
       }
       if (q) {
         const hay = [
@@ -162,6 +204,7 @@ export function DeliveryPage() {
     profile,
     statusFilter,
     driverFilter,
+    routeFilter,
     searchQuery,
     driverMap,
   ]);
@@ -327,6 +370,28 @@ export function DeliveryPage() {
             <option value="all">All statuses</option>
             <option value="Pending">Pending</option>
             <option value="Completed">Completed</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="delivery-route-filter"
+            className="block text-xs font-semibold text-stone-700"
+          >
+            Route
+          </label>
+          <select
+            id="delivery-route-filter"
+            value={draftRoute}
+            onChange={(e) => setDraftRoute(e.target.value)}
+            className="mt-1 min-h-[40px] w-full rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-900"
+          >
+            <option value="all">All routes</option>
+            {(routesQuery.data ?? []).map((route) => (
+              <option key={route.id} value={String(route.id)}>
+                {route.name}
+              </option>
+            ))}
           </select>
         </div>
 

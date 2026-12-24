@@ -27,6 +27,14 @@ export function useEmployees(enabled = true) {
   });
 }
 
+export function useEmployeeRoutes(enabled = true) {
+  return useQuery({
+    queryKey: ["employee-routes"] as const,
+    queryFn: api.listActiveRoutes,
+    enabled,
+  });
+}
+
 export function useCreateEmployee() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -53,7 +61,23 @@ export function useSetEmployeeRole() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: (values: SetRoleFormValues) => api.setEmployeeRole(values),
+    mutationFn: async (
+      values: SetRoleFormValues & {
+        employeeId?: number;
+        previousRole?: string | null;
+      },
+    ) => {
+      if (values.previousRole !== values.role) {
+        await api.setEmployeeRole(values);
+      }
+      if (values.employeeId) {
+        await api.updateEmployeeRoute(
+          values.employeeId,
+          values.role === "sales" ? (values.route_id ?? null) : null,
+        );
+      }
+      return { ok: true };
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: employeeKeys.all });
       void queryClient.invalidateQueries({ queryKey: ["activity_log"] });

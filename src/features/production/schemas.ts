@@ -160,18 +160,18 @@ export function round2(value: number): number {
 }
 
 export function computePlannedMaterialQty(
-  qtyPer100Pieces: number,
+  qtyPer500Pieces: number,
   qtyProduced: number,
 ): number {
   if (
-    !Number.isFinite(qtyPer100Pieces) ||
+    !Number.isFinite(qtyPer500Pieces) ||
     !Number.isFinite(qtyProduced) ||
-    qtyPer100Pieces < 0 ||
+    qtyPer500Pieces < 0 ||
     qtyProduced <= 0
   ) {
     return 0;
   }
-  return round3((qtyPer100Pieces * qtyProduced) / 100);
+  return round3((qtyPer500Pieces * qtyProduced) / 500);
 }
 
 export function computeRecycleLossPreview(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ClosingStockSchema,
   OpeningStockSchema,
   PurchaseSchema,
   RawMaterialSchema,
@@ -178,6 +179,23 @@ describe("StockAdjustmentSchema & OpeningStockSchema", () => {
     ).toBe(false);
     expect(
       OpeningStockSchema.safeParse({ material_id: 1, qty: -5 }).success,
+    ).toBe(false);
+  });
+
+  it("allows closing_qty >= 0 and rejects negative closing_qty", () => {
+    expect(
+      ClosingStockSchema.safeParse({ material_id: 1, closing_qty: 0 }).success,
+    ).toBe(true);
+    expect(
+      ClosingStockSchema.safeParse({
+        material_id: 1,
+        closing_qty: 115.5,
+        reason: "End of day count",
+      }).success,
+    ).toBe(true);
+    expect(
+      ClosingStockSchema.safeParse({ material_id: 1, closing_qty: -1 })
+        .success,
     ).toBe(false);
   });
 });

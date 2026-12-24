@@ -187,10 +187,10 @@ describe("production schemas", () => {
   });
 
   describe("pure calculation helpers", () => {
-    it("scales planned material quantity from recipe per 100 pieces", () => {
-      expect(computePlannedMaterialQty(5, 250)).toBe(12.5);
-      expect(computePlannedMaterialQty(0.15, 333)).toBe(0.5);
-      expect(computePlannedMaterialQty(5, 0)).toBe(0);
+    it("scales planned material quantity from recipe per 500 pieces", () => {
+      expect(computePlannedMaterialQty(25, 250)).toBe(12.5);
+      expect(computePlannedMaterialQty(0.75, 333)).toBe(0.5);
+      expect(computePlannedMaterialQty(25, 0)).toBe(0);
     });
 
     it("computes recycle loss and usable qty to 3 decimals", () => {

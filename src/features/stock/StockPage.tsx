@@ -20,6 +20,7 @@ import { DataTable } from "../../components/DataTable";
 import { ErrorState } from "../../components/ErrorState";
 import { LoadingState } from "../../components/LoadingState";
 import { formatDateIN, formatDateTimeIN, formatINR } from "../../lib/format";
+import { ClosingStockDialog } from "./ClosingStockDialog";
 import { OpeningStockDialog } from "./OpeningStockDialog";
 import { PurchaseEntryDialog } from "./PurchaseEntryDialog";
 import { RawMaterialFormDialog } from "./RawMaterialFormDialog";
@@ -39,6 +40,7 @@ import {
   usePurchases,
   useRawMaterialMovements,
   useRawMaterialStock,
+  useSetClosingStock,
   useSetOpeningStock,
   useSetRawMaterialActive,
   useSetSupplierActive,
@@ -48,6 +50,7 @@ import {
 } from "./hooks";
 import {
   computeLineTotal,
+  type ClosingStockFormValues,
   type OpeningStockFormValues,
   type PurchaseFormValues,
   type RawMaterialFormValues,
@@ -120,6 +123,10 @@ export function StockPage() {
   const [openingMaterialId, setOpeningMaterialId] = useState<number | null>(
     null,
   );
+  const [closingDialogOpen, setClosingDialogOpen] = useState(false);
+  const [closingMaterialId, setClosingMaterialId] = useState<number | null>(
+    null,
+  );
 
   // Purchases state
   const [purchaseDialogOpen, setPurchaseDialogOpen] = useState(false);
@@ -149,6 +156,7 @@ export function StockPage() {
   const createPurchase = useCreatePurchase();
   const adjustStock = useAdjustStock();
   const setOpeningStock = useSetOpeningStock();
+  const setClosingStock = useSetClosingStock();
 
   const materials = useMemo(
     () => materialsQuery.data ?? [],
@@ -263,6 +271,19 @@ export function StockPage() {
       await setOpeningStock.mutateAsync({ values, clientRequestId });
       setOpeningDialogOpen(false);
       setOpeningMaterialId(null);
+    } catch {
+      // Keep dialog open so retry reuses the same clientRequestId
+    }
+  };
+
+  const handleClosingSubmit = async (
+    values: ClosingStockFormValues,
+    clientRequestId: string,
+  ) => {
+    try {
+      await setClosingStock.mutateAsync({ values, clientRequestId });
+      setClosingDialogOpen(false);
+      setClosingMaterialId(null);
     } catch {
       // Keep dialog open so retry reuses the same clientRequestId
     }
@@ -647,6 +668,17 @@ export function StockPage() {
               >
                 <PackageCheck className="h-4 w-4" />
                 Opening Stock
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setClosingMaterialId(null);
+                  setClosingDialogOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+              >
+                <PackageCheck className="h-4 w-4" />
+                Closing Stock
               </button>
               <button
                 type="button"
@@ -1134,6 +1166,18 @@ export function StockPage() {
         initialMaterialId={openingMaterialId}
         onSubmitValues={handleOpeningSubmit}
         submitting={setOpeningStock.isPending}
+      />
+
+      <ClosingStockDialog
+        open={closingDialogOpen}
+        onClose={() => {
+          setClosingDialogOpen(false);
+          setClosingMaterialId(null);
+        }}
+        materials={materials}
+        initialMaterialId={closingMaterialId}
+        onSubmitValues={handleClosingSubmit}
+        submitting={setClosingStock.isPending}
       />
     </div>
   );
