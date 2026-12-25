@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"backup_logs": {
+                  Row: {
+                    "created_at": string,"drive_file_id": string | null,"drive_web_link": string | null,"error_message": string | null,"file_name": string | null,"file_size_bytes": number | null,"id": number,"status": string,"triggered_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"drive_file_id"?: string | null,"drive_web_link"?: string | null,"error_message"?: string | null,"file_name"?: string | null,"file_size_bytes"?: number | null,"id"?: never,"status": string,"triggered_by"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"drive_file_id"?: string | null,"drive_web_link"?: string | null,"error_message"?: string | null,"file_name"?: string | null,"file_size_bytes"?: number | null,"id"?: never,"status"?: string,"triggered_by"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"batch_materials": {
                   Row: {
                     "batch_id": number,"created_at": string,"id": number,"is_overridden": boolean,"material_id": number,"planned_qty": number,"qty_used": number,"updated_at": string

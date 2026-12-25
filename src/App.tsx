@@ -101,6 +101,11 @@ const AdminImportPage = lazy(() =>
     default: m.AdminImportPage,
   })),
 );
+const BackupPage = lazy(() =>
+  import("./features/backup").then((m) => ({
+    default: m.BackupPage,
+  })),
+);
 
 function RoleDefaultRedirect() {
   const { profile } = useAuth();
@@ -125,6 +130,7 @@ const IMPLEMENTED_PATHS = new Set([
   "/reports",
   "/employees",
   "/admin-import",
+  "/backup",
   "/activity-log",
 ]);
 
@@ -250,10 +256,11 @@ export function App() {
                     <Route path="/stock" element={<StockPage />} />
                   </Route>
 
-                  {/* Employees, Admin Import & Activity Log (Owner only) */}
+                  {/* Employees, Admin Import, Backups & Activity Log (Owner only) */}
                   <Route element={<RequireRole allowedRoles={["owner"]} />}>
                     <Route path="/employees" element={<EmployeesPage />} />
                     <Route path="/admin-import" element={<AdminImportPage />} />
+                    <Route path="/backup" element={<BackupPage />} />
                     <Route
                       path="/activity-log"
                       element={<ActivityLogPage />}

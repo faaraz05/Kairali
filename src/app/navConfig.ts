@@ -2,6 +2,7 @@ import {
   Activity,
   BarChart3,
   ClipboardList,
+  DatabaseBackup,
   Factory,
   FileSpreadsheet,
   IndianRupee,
@@ -95,6 +96,12 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Excel Import",
     to: "/admin-import",
     icon: FileSpreadsheet,
+    roles: ["owner"],
+  },
+  {
+    label: "Backups",
+    to: "/backup",
+    icon: DatabaseBackup,
     roles: ["owner"],
   },
   {

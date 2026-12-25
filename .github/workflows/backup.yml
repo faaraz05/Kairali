@@ -1,14 +1,10 @@
-# DEFERRED: see docs/DEFERRED.md
-# Nightly off-platform encrypted backups to Cloudflare R2 remain disabled
-# until production hosting is active.
-
-name: Backup Production Database (Deferred)
+name: Backup Production Database to Google Drive
 
 on:
   workflow_dispatch:
-  # DEFERRED: enable at go-live (02:00 IST = 20:30 UTC daily)
-  # schedule:
-  #   - cron: "30 20 * * *"
+  # Daily at 02:00 IST (20:30 UTC)
+  schedule:
+    - cron: "30 20 * * *"
 
 permissions:
   contents: read
@@ -19,9 +15,8 @@ concurrency:
 
 jobs:
   backup:
-    name: Dump, Encrypt, and Upload Backup
+    name: Dump and Upload Backup to Google Drive
     runs-on: ubuntu-latest
-    environment: production
     steps:
       - name: Install PostgreSQL 17 client and age
         run: |
@@ -34,7 +29,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends postgresql-client-17
 
-      - name: Dump via session pooler, compress, and encrypt with age
+      - name: Dump via session pooler and compress
+        id: dump
         env:
           PROD_DB_URL: ${{ secrets.PROD_DB_URL }}
           AGE_PUBLIC_KEY: ${{ secrets.AGE_PUBLIC_KEY }}
@@ -42,28 +38,177 @@ jobs:
           set -euo pipefail
           STAMP="$(date -u +%Y-%m-%dT%H-%M-%SZ)"
           DUMP_FILE="kairali-${STAMP}.sql.gz"
-          ARCHIVE="kairali-${STAMP}.sql.gz.age"
-          trap 'rm -f "$DUMP_FILE"' EXIT
           pg_dump --format=plain --no-owner --no-acl --dbname="$PROD_DB_URL" \
             | gzip -9 > "$DUMP_FILE"
-          age -r "$AGE_PUBLIC_KEY" -o "$ARCHIVE" "$DUMP_FILE"
-          rm -f "$DUMP_FILE"
-          test -s "$ARCHIVE"
-          echo "ARCHIVE_NAME=${ARCHIVE}" >> "$GITHUB_ENV"
 
-      - name: Upload encrypted dump to Cloudflare R2
+          if [ -n "${AGE_PUBLIC_KEY:-}" ]; then
+            FINAL_FILE="${DUMP_FILE}.age"
+            age -r "$AGE_PUBLIC_KEY" -o "$FINAL_FILE" "$DUMP_FILE"
+            rm -f "$DUMP_FILE"
+            MIME_TYPE="application/octet-stream"
+          else
+            FINAL_FILE="$DUMP_FILE"
+            MIME_TYPE="application/gzip"
+          fi
+
+          test -s "$FINAL_FILE"
+          FILE_SIZE="$(stat -c%s "$FINAL_FILE")"
+          echo "file_name=${FINAL_FILE}" >> "$GITHUB_OUTPUT"
+          echo "file_size=${FILE_SIZE}" >> "$GITHUB_OUTPUT"
+          echo "mime_type=${MIME_TYPE}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to Google Drive and prune backups older than 30 days
+        id: upload
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+          BACKUP_FILE: ${{ steps.dump.outputs.file_name }}
+          BACKUP_MIME: ${{ steps.dump.outputs.mime_type }}
         run: |
-          set -euo pipefail
-          aws s3 cp "$ARCHIVE_NAME" "s3://${R2_BUCKET}/daily/${ARCHIVE_NAME}" \
-            --endpoint-url "$R2_ENDPOINT"
+          node - <<'EOF'
+          const fs = require("fs");
+          const path = require("path");
 
-      - name: Delete any temporary dump or archive files
+          async function run() {
+            const {
+              GDRIVE_CLIENT_ID,
+              GDRIVE_CLIENT_SECRET,
+              GDRIVE_REFRESH_TOKEN,
+              GDRIVE_FOLDER_ID,
+              BACKUP_FILE,
+              BACKUP_MIME,
+            } = process.env;
+
+            if (!GDRIVE_CLIENT_ID || !GDRIVE_CLIENT_SECRET || !GDRIVE_REFRESH_TOKEN || !GDRIVE_FOLDER_ID) {
+              throw new Error("Missing one or more GDRIVE_* secrets.");
+            }
+
+            // 1. Exchange refresh token for access token
+            const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({
+                client_id: GDRIVE_CLIENT_ID,
+                client_secret: GDRIVE_CLIENT_SECRET,
+                refresh_token: GDRIVE_REFRESH_TOKEN,
+                grant_type: "refresh_token",
+              }),
+            });
+            const tokenJson = await tokenRes.json();
+            if (!tokenRes.ok || !tokenJson.access_token) {
+              throw new Error(`OAuth token exchange failed: ${JSON.stringify(tokenJson)}`);
+            }
+            const accessToken = tokenJson.access_token;
+
+            // 2. Multipart upload to Google Drive
+            const boundary = "kairali_backup_" + Date.now();
+            const metadata = JSON.stringify({
+              name: path.basename(BACKUP_FILE),
+              parents: [GDRIVE_FOLDER_ID],
+            });
+            const fileBytes = fs.readFileSync(BACKUP_FILE);
+            const preamble = Buffer.from(
+              `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +
+              `--${boundary}\r\nContent-Type: ${BACKUP_MIME}\r\n\r\n`,
+              "utf8",
+            );
+            const epilogue = Buffer.from(`\r\n--${boundary}--`, "utf8");
+            const body = Buffer.concat([preamble, fileBytes, epilogue]);
+
+            const uploadRes = await fetch(
+              "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink",
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${accessToken}`,
+                  "Content-Type": `multipart/related; boundary=${boundary}`,
+                  "Content-Length": String(body.length),
+                },
+                body,
+              },
+            );
+            const uploadJson = await uploadRes.json();
+            if (!uploadRes.ok || !uploadJson.id) {
+              throw new Error(`Drive upload failed: ${JSON.stringify(uploadJson)}`);
+            }
+
+            const outFile = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(outFile, `drive_file_id=${uploadJson.id}\n`);
+            fs.appendFileSync(outFile, `drive_web_link=${uploadJson.webViewLink || ""}\n`);
+
+            // 3. Prune backups older than 30 days in target folder
+            const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+            const q = `'${GDRIVE_FOLDER_ID}' in parents and name contains 'kairali-' and createdTime < '${cutoff}' and trashed = false`;
+            const listUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`;
+            const listRes = await fetch(listUrl, {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (listRes.ok) {
+              const listJson = await listRes.json();
+              for (const oldFile of listJson.files || []) {
+                await fetch(`https://www.googleapis.com/drive/v3/files/${oldFile.id}`, {
+                  method: "DELETE",
+                  headers: { Authorization: `Bearer ${accessToken}` },
+                });
+              }
+            }
+          }
+
+          run().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Log backup result to Supabase
+        if: always()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          JOB_STATUS: ${{ job.status }}
+          EVENT_NAME: ${{ github.event_name }}
+          FILE_NAME: ${{ steps.dump.outputs.file_name }}
+          FILE_SIZE: ${{ steps.dump.outputs.file_size }}
+          DRIVE_FILE_ID: ${{ steps.upload.outputs.drive_file_id }}
+          DRIVE_WEB_LINK: ${{ steps.upload.outputs.drive_web_link }}
+        run: |
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+            echo "Skipping backup_logs insert (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set)."
+            exit 0
+          fi
+          node - <<'EOF'
+          async function logRun() {
+            const isSuccess = process.env.JOB_STATUS === "success";
+            const payload = {
+              status: isSuccess ? "success" : "failed",
+              triggered_by: process.env.EVENT_NAME === "workflow_dispatch" ? "manual" : "schedule",
+              file_name: process.env.FILE_NAME || null,
+              file_size_bytes: process.env.FILE_SIZE ? Number(process.env.FILE_SIZE) : null,
+              drive_file_id: process.env.DRIVE_FILE_ID || null,
+              drive_web_link: process.env.DRIVE_WEB_LINK || null,
+              error_message: isSuccess ? null : `GitHub Actions job finished with status: ${process.env.JOB_STATUS}`,
+            };
+
+            const res = await fetch(`${process.env.SUPABASE_URL}/rest/v1/backup_logs`, {
+              method: "POST",
+              headers: {
+                apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+                Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+                "Content-Type": "application/json",
+                Prefer: "return=minimal",
+              },
+              body: JSON.stringify(payload),
+            });
+            if (!res.ok) {
+              console.error("Failed to log backup run:", res.status, await res.text());
+            }
+          }
+          logRun();
+          EOF
+
+      - name: Delete temporary dump files
         if: always()
         run: |
           set -euo pipefail
