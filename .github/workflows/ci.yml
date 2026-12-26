@@ -81,7 +81,11 @@ jobs:
             deno-${{ runner.os }}-
 
       - name: Run Edge Function unit tests
-        run: deno test --allow-env --node-modules-dir=none supabase/functions/
+        env:
+          ADMIN_CREATE_USER_TEST_MODE: "1"
+          ADMIN_MANAGE_USER_TEST_MODE: "1"
+          HEALTH_TEST_MODE: "1"
+        run: deno test --allow-env --node-modules-dir=none supabase/functions/*/index.test.ts
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
