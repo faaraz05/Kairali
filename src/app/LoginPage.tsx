@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Lock } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Navigate } from "react-router-dom";
@@ -46,9 +46,11 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-stone-100 px-4 py-8">
       <div className="w-full max-w-sm rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-amber-100 text-amber-800">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Kairali Foods ERP"
+            className="mx-auto mb-3 h-14 w-14 rounded-xl object-contain"
+          />
           <h1 className="text-xl font-bold text-stone-900">
             Kairali Foods ERP
           </h1>

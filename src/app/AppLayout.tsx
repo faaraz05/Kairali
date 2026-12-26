@@ -58,6 +58,11 @@ export function AppLayout() {
               <Menu className="h-5 w-5" />
             )}
           </button>
+          <img
+            src="/logo.png"
+            alt="Kairali Foods"
+            className="h-7 w-7 rounded-md object-contain"
+          />
           <span className="text-base font-semibold text-stone-900">
             Kairali Foods
           </span>
@@ -82,13 +87,20 @@ export function AppLayout() {
           />
           <aside className="relative z-10 flex h-full w-64 max-w-[80vw] flex-col bg-white p-4 shadow-xl">
             <div className="shrink-0 flex items-center justify-between border-b border-stone-200 pb-3">
-              <div>
-                <p className="text-sm font-semibold text-stone-900">
-                  Kairali Foods ERP
-                </p>
-                <p className="text-xs text-stone-500 capitalize">
-                  {profile.employeeName} · {profile.role}
-                </p>
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/logo.png"
+                  alt="Kairali Foods"
+                  className="h-8 w-8 rounded-md object-contain"
+                />
+                <div>
+                  <p className="text-sm font-semibold text-stone-900">
+                    Kairali Foods ERP
+                  </p>
+                  <p className="text-xs text-stone-500 capitalize">
+                    {profile.employeeName} · {profile.role}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -118,12 +130,21 @@ export function AppLayout() {
         {/* Desktop sidebar — fixed to viewport height; only nav tabs scroll */}
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-stone-200 bg-white p-4 lg:flex">
           <div className="shrink-0 border-b border-stone-200 pb-3">
-            <h1 className="text-base font-bold text-stone-900">
-              Kairali Foods ERP
-            </h1>
-            <p className="mt-0.5 text-xs text-stone-500">
-              Fresh foods operations
-            </p>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/logo.png"
+                alt="Kairali Foods"
+                className="h-9 w-9 rounded-md object-contain"
+              />
+              <div>
+                <h1 className="text-base font-bold text-stone-900">
+                  Kairali Foods ERP
+                </h1>
+                <p className="text-xs text-stone-500">
+                  Fresh foods operations
+                </p>
+              </div>
+            </div>
           </div>
           <div className="my-4 min-h-0 flex-1 overflow-y-auto pr-1">
             {renderLinks()}
