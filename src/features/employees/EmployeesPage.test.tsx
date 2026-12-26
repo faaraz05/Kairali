@@ -347,6 +347,7 @@ describe("EmployeesPage", () => {
         email: "meera@kairalifoods.com",
         password: "MeeraSecretPass123",
         role: "accountant",
+        route_id: null,
       },
       headers: {
         Authorization: "Bearer owner-session-jwt-token",

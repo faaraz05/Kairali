@@ -81,7 +81,7 @@ jobs:
             deno-${{ runner.os }}-
 
       - name: Run Edge Function unit tests
-        run: deno test --allow-env supabase/functions/
+        run: deno test --allow-env --node-modules-dir=none supabase/functions/
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
@@ -96,4 +96,7 @@ jobs:
 
       - name: Stop local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup
+          fi
